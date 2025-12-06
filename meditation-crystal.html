@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>✨ Dream Meditation - 水晶瞑想</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@300;400&family=Shippori+Mincho:wght@400;600&display=swap" rel="stylesheet">
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: 'Zen Kaku Gothic New', sans-serif;
+      overflow: hidden;
+      background: #020008;
+    }
+    
+    #container {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 美しい背景グラデーション */
+    #bg {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      background: 
+        radial-gradient(ellipse at 30% 20%, rgba(88, 28, 135, 0.25) 0%, transparent 50%),
+        radial-gradient(ellipse at 70% 80%, rgba(157, 23, 77, 0.2) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 50%, rgba(30, 58, 138, 0.15) 0%, transparent 60%),
+        radial-gradient(ellipse at 20% 70%, rgba(6, 182, 212, 0.1) 0%, transparent 40%),
+        linear-gradient(180deg, #020010 0%, #0a0525 30%, #120835 50%, #0a0420 70%, #020010 100%);
+      animation: bg-breathe 20s ease-in-out infinite;
+    }
+
+    @keyframes bg-breathe {
+      0%, 100% { filter: brightness(1) hue-rotate(0deg); }
+      50% { filter: brightness(1.1) hue-rotate(10deg); }
+    }
+
+    /* 星空 */
+    #stars {
+      position: absolute;
+      top: 0; left: 0;
+      width: 200%; height: 200%;
+      z-index: 1;
+      background-image: 
+        radial-gradient(1px 1px at 80px 60px, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 180px 140px, rgba(255,255,255,0.9), transparent),
+        radial-gradient(1px 1px at 280px 90px, #fff, transparent),
+        radial-gradient(2px 2px at 380px 180px, rgba(255,200,255,0.8), transparent),
+        radial-gradient(1px 1px at 480px 120px, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 150px 200px, rgba(200,220,255,0.9), transparent),
+        radial-gradient(2px 2px at 550px 80px, rgba(255,230,200,0.7), transparent);
+      background-size: 600px 280px;
+      animation: stars-drift 150s linear infinite;
+    }
+
+    @keyframes stars-drift {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(-300px, -140px); }
+    }
+
+    /* 3Dキャンバス */
+    #canvas-container {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 5;
+    }
+
+    /* KINMANキャラクター（2D画像） */
+    #kinman {
+      position: absolute;
+      bottom: 15%;
+      right: 8%;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    #kinman img {
+      width: 160px;
+      height: auto;
+      filter: drop-shadow(0 0 30px rgba(255, 215, 0, 0.5));
+      animation: kinman-float 5s ease-in-out infinite, kinman-glow 3s ease-in-out infinite;
+    }
+
+    @keyframes kinman-float {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-15px) rotate(2deg); }
+    }
+
+    @keyframes kinman-glow {
+      0%, 100% { filter: drop-shadow(0 0 25px rgba(255, 215, 0, 0.4)); }
+      50% { filter: drop-shadow(0 0 40px rgba(255, 215, 0, 0.7)); }
+    }
+
+    /* UI オーバーレイ */
+    #overlay {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 40px 20px;
+      pointer-events: none;
+    }
+
+    #overlay > * { pointer-events: auto; }
+
+    .title {
+      text-align: center;
+    }
+
+    .title h1 {
+      font-family: 'Shippori Mincho', serif;
+      font-size: clamp(22px, 5vw, 38px);
+      font-weight: 400;
+      letter-spacing: 0.4em;
+      margin: 0 0 10px 0;
+      background: linear-gradient(90deg, #c4b5fd, #f9a8d4, #fff, #fde68a, #c4b5fd);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: title-shimmer 6s linear infinite;
+    }
+
+    @keyframes title-shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    .title p {
+      font-size: clamp(10px, 2.5vw, 13px);
+      color: rgba(255, 255, 255, 0.5);
+      letter-spacing: 0.3em;
+    }
+
+    #controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+      width: 100%;
+      max-width: 320px;
+    }
+
+    #breathing-text {
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 13px;
+      letter-spacing: 0.15em;
+      text-align: center;
+    }
+
+    select {
+      padding: 14px 22px;
+      background: linear-gradient(135deg, rgba(30, 10, 60, 0.9), rgba(60, 20, 90, 0.7));
+      border: 1px solid rgba(196, 181, 253, 0.4);
+      border-radius: 30px;
+      color: #fff;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      backdrop-filter: blur(20px);
+      width: 100%;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23c4b5fd' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 16px center;
+      padding-right: 42px;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    select:hover, select:focus {
+      border-color: rgba(196, 181, 253, 0.7);
+      box-shadow: 0 4px 30px rgba(139, 92, 246, 0.3);
+      outline: none;
+    }
+
+    select option {
+      background: #1e0a3c;
+      color: #fff;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 28px;
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.4), rgba(236, 72, 153, 0.3));
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 50px;
+      color: #fff;
+      font-size: 13px;
+      font-family: inherit;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      backdrop-filter: blur(15px);
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(139, 92, 246, 0.4);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn.playing {
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.5), rgba(139, 92, 246, 0.4));
+      animation: btn-glow 2s ease-in-out infinite;
+    }
+
+    @keyframes btn-glow {
+      0%, 100% { box-shadow: 0 4px 25px rgba(236, 72, 153, 0.4); }
+      50% { box-shadow: 0 4px 40px rgba(236, 72, 153, 0.6); }
+    }
+
+    #volume-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 14px;
+    }
+
+    #volume {
+      -webkit-appearance: none;
+      width: 110px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 4px;
+    }
+
+    #volume::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px; height: 16px;
+      background: linear-gradient(135deg, #c4b5fd, #f9a8d4);
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(196, 181, 253, 0.5);
+    }
+
+    #timer {
+      position: absolute;
+      top: 20px; right: 20px;
+      color: rgba(255, 255, 255, 0.35);
+      font-family: 'SF Mono', monospace;
+      font-size: 15px;
+      z-index: 25;
+    }
+
+    #message {
+      text-align: center;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 14px;
+      letter-spacing: 0.12em;
+      opacity: 0;
+      transition: opacity 1s ease;
+      font-family: 'Shippori Mincho', serif;
+      max-width: 350px;
+    }
+
+    #message.visible { opacity: 1; }
+
+    #visualizer {
+      position: absolute;
+      bottom: 200px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 3px;
+      align-items: flex-end;
+      height: 50px;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      z-index: 25;
+    }
+
+    #visualizer.visible { opacity: 1; }
+
+    .viz-bar {
+      width: 3px;
+      background: linear-gradient(to top, rgba(139, 92, 246, 0.9), rgba(236, 72, 153, 0.7), rgba(253, 230, 138, 0.5));
+      border-radius: 3px;
+    }
+
+    .ripple {
+      position: absolute;
+      border: 1px solid rgba(196, 181, 253, 0.5);
+      border-radius: 50%;
+      animation: ripple-out 2s ease-out forwards;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    @keyframes ripple-out {
+      0% { width: 0; height: 0; opacity: 1; }
+      100% { width: 350px; height: 350px; margin-left: -175px; margin-top: -175px; opacity: 0; }
+    }
+
+    @media (max-width: 768px) {
+      .btn { padding: 12px 22px; font-size: 12px; }
+      #kinman img { width: 100px; }
+      #kinman { right: 5%; bottom: 12%; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="container">
+  <div id="bg"></div>
+  <div id="stars"></div>
+  <div id="canvas-container"></div>
+  
+  <!-- KINMAN 2D画像 -->
+  <div id="kinman">
+    <img src="kinman-transparent.png" alt="KINMAN" />
+  </div>
+  
+  <div id="overlay">
+    <div class="title">
+      <h1>✨ Dream Meditation ✨</h1>
+      <p>水晶とKINMANのスピリチュアル瞑想</p>
+    </div>
+    
+    <div id="controls">
+      <p id="breathing-text">水晶のエネルギーを感じて...</p>
+      
+      <div id="visualizer"></div>
+      
+      <select id="track-select">
+        <option value="">🎵 瞑想音楽を選択...</option>
+        <option value="和の夢瞑想.mp3">🌸 和の夢瞑想</option>
+        <option value="夜明けの夢瞑想.mp3">🌅 夜明けの夢瞑想</option>
+        <option value="夢を追う不死鳥.mp3">🔥 夢を追う不死鳥</option>
+        <option value="飛べない鳥の夢を見た.mp3">🕊️ 飛べない鳥の夢を見た</option>
+      </select>
+      
+      <div class="btn-row">
+        <button id="play-btn" class="btn">
+          <span id="play-icon">▶</span>
+          <span id="play-text">瞑想を始める</span>
+        </button>
+      </div>
+      
+      <div id="volume-wrap">
+        <span>🔊</span>
+        <input type="range" id="volume" min="0" max="100" value="70">
+      </div>
+    </div>
+    
+    <div id="timer">00:00</div>
+    
+    <div id="message">
+      <p id="msg-text">深く息を吸って...ゆっくり吐いて...</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  const PARTICLE_COUNT = 400;
+  
+  const MESSAGES = [
+    '深く息を吸って...ゆっくり吐いて...',
+    '水晶のエネルギーがあなたを包む...',
+    'あなたの夢が光となって広がっていく...',
+    '宇宙のエネルギーと繋がって...',
+    '心の中の願いを水晶に込めて...',
+    'KINMANと共に引き寄せの力を高めて...',
+    'あなたは愛され、守られています...',
+    '夢との約束を思い出して...'
+  ];
+
+  let scene, camera, renderer;
+  let crystal, crystalGroup;
+  let particles, pMaterial;
+  let audioCtx, analyser, audioSrc, audioData;
+  let audio;
+  let isPlaying = false;
+  let startTime = 0;
+  let msgIdx = 0;
+  let msgInterval;
+
+  function init() {
+    if (typeof THREE === 'undefined') {
+      setTimeout(init, 100);
+      return;
+    }
+    
+    initThree();
+    initAudio();
+    initEvents();
+    initVisualizer();
+    animate();
+  }
+
+  function initThree() {
+    const container = document.getElementById('canvas-container');
+    
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.1, 1000);
+    camera.position.set(0, 0, 12);
+    
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x000000, 0);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    container.appendChild(renderer.domElement);
+    
+    // ライティング
+    const ambient = new THREE.AmbientLight(0x404060, 0.5);
+    scene.add(ambient);
+    
+    // メインライト（上から）
+    const mainLight = new THREE.DirectionalLight(0xffffff, 1);
+    mainLight.position.set(0, 10, 5);
+    scene.add(mainLight);
+    
+    // 紫のアクセントライト
+    const purpleLight = new THREE.PointLight(0x8b5cf6, 2, 20);
+    purpleLight.position.set(-5, 3, 5);
+    scene.add(purpleLight);
+    
+    // ピンクのアクセントライト
+    const pinkLight = new THREE.PointLight(0xec4899, 1.5, 20);
+    pinkLight.position.set(5, -2, 5);
+    scene.add(pinkLight);
+    
+    // ゴールドのリムライト
+    const goldLight = new THREE.PointLight(0xfbbf24, 1, 15);
+    goldLight.position.set(0, -5, -5);
+    scene.add(goldLight);
+    
+    createCrystal();
+    createParticles();
+    
+    window.addEventListener('resize', onResize);
+  }
+
+  // ========================================
+  // 高品質リアル水晶の作成
+  // ========================================
+  function createCrystal() {
+    crystalGroup = new THREE.Group();
+    
+    // メイン水晶（六角柱 + ポイント）
+    const crystalGeo = createCrystalGeometry(2.5, 5);
+    
+    // 高品質マテリアル
+    const crystalMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      metalness: 0,
+      roughness: 0.05,
+      transmission: 0.95,      // 透過
+      thickness: 2.5,          // 厚み（屈折に影響）
+      ior: 2.4,                // 屈折率（水晶は約1.5-1.6、ダイヤは2.4）
+      clearcoat: 1,
+      clearcoatRoughness: 0.05,
+      envMapIntensity: 1.5,
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide
+    });
+    
+    crystal = new THREE.Mesh(crystalGeo, crystalMat);
+    crystalGroup.add(crystal);
+    
+    // 内部の光（コア）
+    const coreGeo = new THREE.IcosahedronGeometry(0.8, 2);
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: 0xc4b5fd,
+      transparent: true,
+      opacity: 0.6
+    });
+    const core = new THREE.Mesh(coreGeo, coreMat);
+    core.name = 'core';
+    crystalGroup.add(core);
+    
+    // 内部の光点
+    const innerGlowGeo = new THREE.SphereGeometry(0.3, 16, 16);
+    const innerGlowMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.8
+    });
+    const innerGlow = new THREE.Mesh(innerGlowGeo, innerGlowMat);
+    innerGlow.name = 'innerGlow';
+    crystalGroup.add(innerGlow);
+    
+    // 小さな水晶クラスター
+    const smallCrystals = [
+      { scale: 0.4, pos: [-1.5, -1.8, 0.5], rot: [0.3, 0.5, 0.2] },
+      { scale: 0.35, pos: [1.3, -2, 0.3], rot: [-0.2, 0.3, -0.1] },
+      { scale: 0.3, pos: [0.8, -1.9, -0.8], rot: [0.1, -0.4, 0.3] },
+      { scale: 0.25, pos: [-0.9, -2.1, -0.5], rot: [-0.3, 0.2, 0.1] },
+      { scale: 0.45, pos: [0, -1.7, 1], rot: [0.2, 0, -0.2] }
+    ];
+    
+    const smallMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe9d5ff,
+      metalness: 0,
+      roughness: 0.1,
+      transmission: 0.9,
+      thickness: 1,
+      ior: 2.2,
+      transparent: true,
+      opacity: 0.85
+    });
+    
+    smallCrystals.forEach(({ scale, pos, rot }) => {
+      const geo = createCrystalGeometry(1, 2.5);
+      const mesh = new THREE.Mesh(geo, smallMat);
+      mesh.scale.setScalar(scale);
+      mesh.position.set(...pos);
+      mesh.rotation.set(...rot);
+      crystalGroup.add(mesh);
+    });
+    
+    // 台座（輝く円盤）
+    const baseGeo = new THREE.CylinderGeometry(2, 2.5, 0.3, 32);
+    const baseMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1e1b4b,
+      metalness: 0.8,
+      roughness: 0.2,
+      clearcoat: 0.5
+    });
+    const base = new THREE.Mesh(baseGeo, baseMat);
+    base.position.y = -2.8;
+    crystalGroup.add(base);
+    
+    // 光のリング
+    const ringGeo = new THREE.TorusGeometry(2.8, 0.05, 16, 64);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xc4b5fd,
+      transparent: true,
+      opacity: 0.5
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = -2.6;
+    ring.name = 'ring';
+    crystalGroup.add(ring);
+    
+    // 外側のリング
+    const ring2Geo = new THREE.TorusGeometry(3.5, 0.03, 16, 64);
+    const ring2Mat = new THREE.MeshBasicMaterial({
+      color: 0xf9a8d4,
+      transparent: true,
+      opacity: 0.3
+    });
+    const ring2 = new THREE.Mesh(ring2Geo, ring2Mat);
+    ring2.rotation.x = Math.PI / 2;
+    ring2.position.y = -2.6;
+    ring2.name = 'ring2';
+    crystalGroup.add(ring2);
+    
+    scene.add(crystalGroup);
+  }
+
+  // 水晶ジオメトリ生成（六角柱 + ポイント）
+  function createCrystalGeometry(radius, height) {
+    const geo = new THREE.BufferGeometry();
+    const vertices = [];
+    const indices = [];
+    
+    const sides = 6;
+    const bodyHeight = height * 0.65;
+    const pointHeight = height * 0.35;
+    
+    // 底面の頂点
+    for (let i = 0; i < sides; i++) {
+      const angle = (i / sides) * Math.PI * 2;
+      vertices.push(
+        Math.cos(angle) * radius,
+        -bodyHeight / 2,
+        Math.sin(angle) * radius
+      );
+    }
+    
+    // 上面の頂点（少し小さく）
+    const topRadius = radius * 0.85;
+    for (let i = 0; i < sides; i++) {
+      const angle = (i / sides) * Math.PI * 2;
+      vertices.push(
+        Math.cos(angle) * topRadius,
+        bodyHeight / 2,
+        Math.sin(angle) * topRadius
+      );
+    }
+    
+    // ポイント（頂点）
+    vertices.push(0, bodyHeight / 2 + pointHeight, 0);
+    
+    // 底面の中心
+    vertices.push(0, -bodyHeight / 2, 0);
+    
+    const topPointIdx = sides * 2;
+    const bottomCenterIdx = sides * 2 + 1;
+    
+    // 側面の三角形
+    for (let i = 0; i < sides; i++) {
+      const next = (i + 1) % sides;
+      // 下の四角形を2つの三角形で
+      indices.push(i, next, i + sides);
+      indices.push(next, next + sides, i + sides);
+    }
+    
+    // ポイント（上部）の三角形
+    for (let i = 0; i < sides; i++) {
+      const next = (i + 1) % sides;
+      indices.push(i + sides, next + sides, topPointIdx);
+    }
+    
+    // 底面の三角形
+    for (let i = 0; i < sides; i++) {
+      const next = (i + 1) % sides;
+      indices.push(bottomCenterIdx, next, i);
+    }
+    
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    
+    return geo;
+  }
+
+  // パーティクル作成
+  function createParticles() {
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(PARTICLE_COUNT * 3);
+    const col = new Float32Array(PARTICLE_COUNT * 3);
+    const vel = new Float32Array(PARTICLE_COUNT * 3);
+    
+    const palette = [
+      new THREE.Color(0xc4b5fd), // 紫
+      new THREE.Color(0xf9a8d4), // ピンク
+      new THREE.Color(0xfde68a), // ゴールド
+      new THREE.Color(0xe0e7ff), // 薄青
+      new THREE.Color(0xffffff)  // 白
+    ];
+    
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      const r = 5 + Math.random() * 10;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      
+      pos[i3] = r * Math.sin(phi) * Math.cos(theta);
+      pos[i3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      pos[i3 + 2] = r * Math.cos(phi);
+      
+      const c = palette[Math.floor(Math.random() * palette.length)];
+      col[i3] = c.r; col[i3 + 1] = c.g; col[i3 + 2] = c.b;
+      
+      vel[i3] = (Math.random() - 0.5) * 0.008;
+      vel[i3 + 1] = (Math.random() - 0.5) * 0.008;
+      vel[i3 + 2] = (Math.random() - 0.5) * 0.008;
+    }
+    
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.userData.velocities = vel;
+    
+    // パーティクルテクスチャ
+    const canvas = document.createElement('canvas');
+    canvas.width = 64; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.15, 'rgba(255,255,255,0.9)');
+    grad.addColorStop(0.4, 'rgba(255,230,255,0.4)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(canvas);
+    
+    pMaterial = new THREE.PointsMaterial({
+      size: 1.8,
+      map: tex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.75,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    
+    particles = new THREE.Points(geo, pMaterial);
+    scene.add(particles);
+  }
+
+  function initAudio() {
+    audio = new Audio();
+    audio.crossOrigin = 'anonymous';
+    audio.loop = true;
+    const vol = document.getElementById('volume');
+    if (vol) audio.volume = vol.value / 100;
+  }
+
+  function setupAudioContext() {
+    if (audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.8;
+    audioSrc = audioCtx.createMediaElementSource(audio);
+    audioSrc.connect(analyser);
+    analyser.connect(audioCtx.destination);
+    audioData = new Uint8Array(analyser.frequencyBinCount);
+  }
+
+  function initEvents() {
+    document.getElementById('track-select').addEventListener('change', function() {
+      if (this.value) loadTrack(this.value);
+    });
+    
+    document.getElementById('play-btn').addEventListener('click', togglePlay);
+    
+    document.getElementById('volume').addEventListener('input', function() {
+      if (audio) audio.volume = this.value / 100;
+    });
+    
+    document.getElementById('container').addEventListener('click', createRipple);
+  }
+
+  function loadTrack(url) {
+    if (isPlaying) stopMeditation();
+    audio.src = url;
+    audio.load();
+    document.getElementById('breathing-text').textContent = '▶ボタンをタップして瞑想開始';
+  }
+
+  function togglePlay() {
+    const ts = document.getElementById('track-select');
+    if (!ts || !ts.value) {
+      alert('🎵 まず瞑想音楽を選択してください');
+      return;
+    }
+    isPlaying ? stopMeditation() : startMeditation();
+  }
+
+  function startMeditation() {
+    setupAudioContext();
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    
+    audio.play().then(() => {
+      isPlaying = true;
+      startTime = Date.now();
+      updateUI(true);
+      startMessages();
+    }).catch(err => {
+      console.log('Audio:', err);
+      isPlaying = true;
+      startTime = Date.now();
+      updateUI(true);
+      startMessages();
+    });
+  }
+
+  function stopMeditation() {
+    audio.pause();
+    isPlaying = false;
+    updateUI(false);
+    stopMessages();
+  }
+
+  function updateUI(playing) {
+    document.getElementById('play-icon').textContent = playing ? '⏸' : '▶';
+    document.getElementById('play-text').textContent = playing ? '瞑想を止める' : '瞑想を始める';
+    document.getElementById('play-btn').classList.toggle('playing', playing);
+    document.getElementById('breathing-text').textContent = playing ? '水晶のエネルギーを感じて...' : '▶ボタンをタップして瞑想開始';
+    document.getElementById('message').classList.toggle('visible', playing);
+    document.getElementById('visualizer').classList.toggle('visible', playing);
+  }
+
+  function startMessages() {
+    updateMessage();
+    msgInterval = setInterval(updateMessage, 10000);
+  }
+
+  function stopMessages() {
+    if (msgInterval) clearInterval(msgInterval);
+  }
+
+  function updateMessage() {
+    const mt = document.getElementById('msg-text');
+    if (mt) {
+      msgIdx = (msgIdx + 1) % MESSAGES.length;
+      mt.style.opacity = 0;
+      setTimeout(() => {
+        mt.textContent = MESSAGES[msgIdx];
+        mt.style.opacity = 1;
+      }, 500);
+    }
+  }
+
+  function initVisualizer() {
+    const viz = document.getElementById('visualizer');
+    for (let i = 0; i < 36; i++) {
+      const bar = document.createElement('div');
+      bar.className = 'viz-bar';
+      bar.style.height = '4px';
+      viz.appendChild(bar);
+    }
+  }
+
+  function updateVisualizer() {
+    if (!isPlaying || !analyser || !audioData) return;
+    const bars = document.querySelectorAll('.viz-bar');
+    analyser.getByteFrequencyData(audioData);
+    const step = Math.floor(audioData.length / bars.length);
+    bars.forEach((bar, i) => {
+      bar.style.height = Math.max(4, (audioData[i * step] / 255) * 50) + 'px';
+    });
+  }
+
+  function createRipple(e) {
+    if (e.target.closest('#controls')) return;
+    const container = document.getElementById('container');
+    const ripple = document.createElement('div');
+    ripple.className = 'ripple';
+    ripple.style.left = e.clientX + 'px';
+    ripple.style.top = e.clientY + 'px';
+    container.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 2000);
+    pulseEffect();
+  }
+
+  function pulseEffect() {
+    if (!particles) return;
+    const pos = particles.geometry.attributes.position.array;
+    const vel = particles.geometry.userData.velocities;
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      const x = pos[i3], y = pos[i3 + 1], z = pos[i3 + 2];
+      const d = Math.sqrt(x*x + y*y + z*z) || 1;
+      vel[i3] += (x / d) * 0.08;
+      vel[i3 + 1] += (y / d) * 0.08;
+      vel[i3 + 2] += (z / d) * 0.08;
+    }
+  }
+
+  // アニメーション
+  function animate() {
+    requestAnimationFrame(animate);
+    
+    let intensity = 0;
+    let bass = 0;
+    
+    if (isPlaying && analyser && audioData) {
+      analyser.getByteFrequencyData(audioData);
+      intensity = audioData.reduce((a, b) => a + b, 0) / audioData.length / 255;
+      bass = audioData.slice(0, 10).reduce((a, b) => a + b, 0) / 10 / 255;
+      updateVisualizer();
+    } else if (isPlaying) {
+      const t = Date.now() * 0.001;
+      intensity = 0.3 + Math.sin(t) * 0.2;
+      bass = 0.3 + Math.sin(t * 0.5) * 0.2;
+    }
+    
+    updateCrystal(intensity, bass);
+    updateParticles(intensity, bass);
+    updateKinman(intensity);
+    updateTimer();
+    
+    // カメラ
+    const t = Date.now() * 0.00008;
+    camera.position.x = Math.sin(t) * 4;
+    camera.position.z = Math.cos(t) * 4 + 10;
+    camera.lookAt(0, 0, 0);
+    
+    renderer.render(scene, camera);
+  }
+
+  function updateCrystal(intensity, bass) {
+    if (!crystalGroup) return;
+    
+    const time = Date.now() * 0.001;
+    
+    // 水晶の回転
+    crystal.rotation.y += 0.003 + intensity * 0.008;
+    
+    // 浮遊
+    crystalGroup.position.y = Math.sin(time * 0.5) * 0.3 * (1 + intensity);
+    
+    // コアの光
+    const core = crystalGroup.getObjectByName('core');
+    if (core) {
+      core.rotation.x += 0.01;
+      core.rotation.y += 0.015;
+      const scale = 1 + intensity * 0.5;
+      core.scale.setScalar(scale);
+      core.material.opacity = 0.4 + intensity * 0.4;
+    }
+    
+    // 内部の光点
+    const innerGlow = crystalGroup.getObjectByName('innerGlow');
+    if (innerGlow) {
+      innerGlow.material.opacity = 0.5 + intensity * 0.5;
+      const glowScale = 0.3 + bass * 0.3;
+      innerGlow.scale.setScalar(glowScale);
+    }
+    
+    // リング
+    const ring = crystalGroup.getObjectByName('ring');
+    if (ring) {
+      ring.rotation.z += 0.005 + intensity * 0.01;
+      ring.material.opacity = 0.3 + intensity * 0.4;
+    }
+    
+    const ring2 = crystalGroup.getObjectByName('ring2');
+    if (ring2) {
+      ring2.rotation.z -= 0.003 + intensity * 0.008;
+      ring2.material.opacity = 0.2 + intensity * 0.3;
+    }
+    
+    // ベースで少し脈動
+    if (bass > 0.5) {
+      const s = 1 + bass * 0.05;
+      crystalGroup.scale.setScalar(s);
+    } else {
+      crystalGroup.scale.lerp(new THREE.Vector3(1, 1, 1), 0.05);
+    }
+  }
+
+  function updateParticles(intensity, bass) {
+    if (!particles) return;
+    
+    const pos = particles.geometry.attributes.position.array;
+    const vel = particles.geometry.userData.velocities;
+    const time = Date.now() * 0.001;
+    
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      let x = pos[i3], y = pos[i3 + 1], z = pos[i3 + 2];
+      
+      const boost = isPlaying ? (1 + intensity * 1.2) : 1;
+      
+      vel[i3] += (Math.sin(time + i * 0.1) * 0.002 + (Math.random() - 0.5) * 0.002) * boost;
+      vel[i3 + 1] += (Math.cos(time + i * 0.1) * 0.002 + (Math.random() - 0.5) * 0.002) * boost;
+      vel[i3 + 2] += Math.sin(time * 0.5 + i * 0.05) * 0.002 * boost;
+      
+      if (bass > 0.5) {
+        const d = Math.sqrt(x*x + y*y + z*z) || 1;
+        vel[i3] += (x / d) * bass * 0.008;
+        vel[i3 + 1] += (y / d) * bass * 0.008;
+        vel[i3 + 2] += (z / d) * bass * 0.008;
+      }
+      
+      vel[i3] *= 0.985;
+      vel[i3 + 1] *= 0.985;
+      vel[i3 + 2] *= 0.985;
+      
+      x += vel[i3];
+      y += vel[i3 + 1];
+      z += vel[i3 + 2];
+      
+      const maxDist = 12 * (1 + intensity * 0.3);
+      const d = Math.sqrt(x*x + y*y + z*z);
+      if (d > maxDist) {
+        const s = maxDist / d;
+        x *= s; y *= s; z *= s;
+        vel[i3] *= -0.3;
+        vel[i3 + 1] *= -0.3;
+        vel[i3 + 2] *= -0.3;
+      }
+      
+      // 水晶を避ける
+      const minDist = 4;
+      if (d < minDist) {
+        const push = (minDist - d) * 0.02;
+        vel[i3] += (x / d) * push;
+        vel[i3 + 1] += (y / d) * push;
+        vel[i3 + 2] += (z / d) * push;
+      }
+      
+      pos[i3] = x;
+      pos[i3 + 1] = y;
+      pos[i3 + 2] = z;
+    }
+    
+    particles.geometry.attributes.position.needsUpdate = true;
+    particles.rotation.y += 0.0005 + intensity * 0.001;
+    pMaterial.opacity = 0.6 + intensity * 0.3;
+  }
+
+  function updateKinman(intensity) {
+    const kinman = document.getElementById('kinman');
+    if (!kinman) return;
+    
+    const img = kinman.querySelector('img');
+    if (img) {
+      const glow = 25 + intensity * 30;
+      img.style.filter = `drop-shadow(0 0 ${glow}px rgba(255, 215, 0, ${0.4 + intensity * 0.3}))`;
+    }
+  }
+
+  function updateTimer() {
+    if (!isPlaying) return;
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const min = Math.floor(elapsed / 60).toString().padStart(2, '0');
+    const sec = (elapsed % 60).toString().padStart(2, '0');
+    document.getElementById('timer').textContent = `${min}:${sec}`;
+  }
+
+  function onResize() {
+    const container = document.getElementById('canvas-container');
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+
+</body>
+</html>
+

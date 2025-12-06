@@ -1,0 +1,19 @@
+{
+  "name": "spiritual-meditation-3d",
+  "version": "1.0.0",
+  "description": "スピリチュアル瞑想3Dサイト - Fal AI素材生成",
+  "main": "generate-assets-fal.js",
+  "scripts": {
+    "generate": "node generate-assets-fal.js",
+    "serve": "npx http-server -p 8080 --cors"
+  },
+  "dependencies": {
+    "@fal-ai/serverless-client": "^0.14.3"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}
+
+
+

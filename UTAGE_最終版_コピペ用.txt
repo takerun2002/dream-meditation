@@ -1,0 +1,1034 @@
+<!-- ========================================================== -->
+<!-- ✨ Dream Meditation - UTAGE完全版 v2.0                      -->
+<!-- 手のジェスチャー対応・美しいパーティクル版                    -->
+<!-- UTAGEのカスタムHTMLにそのまま貼り付けてください               -->
+<!-- ========================================================== -->
+
+<!-- Google Fonts（上部に別途追加が必要な場合があります） -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@200;400&display=swap" rel="stylesheet">
+
+<style>
+/* リセット */
+#meditation-container * { margin: 0; padding: 0; box-sizing: border-box; }
+
+#meditation-container {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  min-height: 700px;
+  overflow: hidden;
+  font-family: 'Noto Serif JP', 'Hiragino Kaku Gothic ProN', sans-serif;
+}
+
+/* 多層背景 */
+#med-bg-layer {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  background: 
+    radial-gradient(ellipse at 30% 20%, rgba(139, 69, 180, 0.15) 0%, transparent 40%),
+    radial-gradient(ellipse at 70% 80%, rgba(219, 112, 147, 0.12) 0%, transparent 40%),
+    radial-gradient(ellipse at 50% 50%, rgba(75, 0, 130, 0.2) 0%, transparent 60%),
+    radial-gradient(ellipse at 20% 70%, rgba(30, 144, 255, 0.08) 0%, transparent 35%),
+    radial-gradient(ellipse at 80% 30%, rgba(255, 215, 0, 0.06) 0%, transparent 35%),
+    linear-gradient(135deg, #050510 0%, #0a0520 20%, #150a30 40%, #1a0835 60%, #0f0525 80%, #050510 100%);
+  animation: medGradientShift 20s ease-in-out infinite;
+}
+
+@keyframes medGradientShift {
+  0%, 100% { filter: hue-rotate(0deg) brightness(1); }
+  50% { filter: hue-rotate(15deg) brightness(1.1); }
+}
+
+/* オーロラ */
+#med-aurora-layer {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 1;
+  opacity: 0.4;
+  background: linear-gradient(180deg, transparent 0%, transparent 30%, rgba(138, 43, 226, 0.1) 50%, rgba(255, 105, 180, 0.05) 70%, transparent 100%);
+  animation: medAuroraMove 15s ease-in-out infinite;
+}
+
+@keyframes medAuroraMove {
+  0%, 100% { transform: translateY(0) scaleY(1); opacity: 0.3; }
+  50% { transform: translateY(-20px) scaleY(1.2); opacity: 0.5; }
+}
+
+/* 星空 */
+#med-stars-layer {
+  position: absolute;
+  top: 0; left: 0;
+  width: 200%; height: 200%;
+  z-index: 2;
+  background-image: 
+    radial-gradient(1px 1px at 50px 80px, #fff, transparent),
+    radial-gradient(1px 1px at 100px 150px, rgba(255,255,255,0.9), transparent),
+    radial-gradient(1.5px 1.5px at 180px 60px, #fff, transparent),
+    radial-gradient(1px 1px at 250px 200px, rgba(255,255,255,0.8), transparent),
+    radial-gradient(2px 2px at 320px 120px, rgba(255,200,255,0.9), transparent),
+    radial-gradient(1px 1px at 400px 180px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 480px 90px, rgba(255,255,255,0.7), transparent),
+    radial-gradient(1px 1px at 550px 250px, #fff, transparent),
+    radial-gradient(1px 1px at 30px 220px, rgba(255,255,255,0.8), transparent),
+    radial-gradient(2px 2px at 620px 50px, rgba(200,200,255,0.9), transparent);
+  background-size: 700px 300px;
+  animation: medStarsFloat 100s linear infinite, medTwinkle 4s ease-in-out infinite;
+}
+
+@keyframes medStarsFloat {
+  0% { transform: translate(0, 0); }
+  100% { transform: translate(-350px, -150px); }
+}
+
+@keyframes medTwinkle {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+/* 3Dキャンバス */
+#med-canvas-container {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 5;
+}
+
+#med-canvas-container canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* カメラプレビュー */
+#med-camera-container {
+  position: absolute;
+  bottom: 20px; left: 20px;
+  width: 160px; height: 120px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 215, 0, 0.4);
+  box-shadow: 0 0 25px rgba(186, 85, 211, 0.4), inset 0 0 15px rgba(0, 0, 0, 0.5);
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.8);
+  display: none;
+  backdrop-filter: blur(5px);
+}
+
+#med-camera-container.active { display: block; animation: medFadeIn 0.5s ease; }
+
+@keyframes medFadeIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+#med-webcam {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+#med-hand-canvas {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  transform: scaleX(-1);
+}
+
+/* ジェスチャー表示 */
+#med-gesture-display {
+  position: absolute;
+  top: 20px; left: 20px;
+  background: linear-gradient(135deg, rgba(30, 0, 50, 0.8), rgba(50, 0, 80, 0.6));
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 25px;
+  font-size: 14px;
+  z-index: 20;
+  border: 1px solid rgba(255, 215, 0, 0.3);
+  backdrop-filter: blur(15px);
+  display: none;
+}
+
+#med-gesture-display.active { display: flex; align-items: center; gap: 10px; }
+#med-gesture-icon { font-size: 24px; }
+#med-gesture-text { letter-spacing: 0.1em; }
+
+/* オーバーレイUI */
+#med-overlay {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 40px 20px;
+  pointer-events: none;
+}
+
+#med-overlay > * { pointer-events: auto; }
+
+/* タイトル */
+.med-title {
+  text-align: center;
+  color: #fff;
+}
+
+.med-title h2 {
+  font-size: clamp(24px, 5vw, 38px);
+  font-weight: 200;
+  letter-spacing: 0.35em;
+  margin: 0 0 12px 0;
+  background: linear-gradient(90deg, #e8d5f0 0%, #ffd4e5 30%, #fff 50%, #ffe4b5 70%, #e8d5f0 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 25px rgba(255, 182, 193, 0.5));
+}
+
+.med-title p {
+  font-size: clamp(11px, 2.5vw, 14px);
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0;
+  letter-spacing: 0.25em;
+  font-weight: 200;
+}
+
+/* 呼吸ガイド */
+#med-breathing-guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+#med-breathing-circle {
+  width: 160px; height: 160px;
+  border-radius: 50%;
+  background: 
+    radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.2) 0%, transparent 30%),
+    radial-gradient(circle, rgba(186, 85, 211, 0.4) 0%, rgba(138, 43, 226, 0.2) 40%, transparent 70%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 0 50px rgba(186, 85, 211, 0.4), 0 0 100px rgba(138, 43, 226, 0.2), inset 0 0 50px rgba(255, 255, 255, 0.05);
+  animation: medBreathe 8s ease-in-out infinite;
+  cursor: pointer;
+  transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+#med-breathing-circle.expand {
+  transform: scale(1.5);
+  box-shadow: 0 0 80px rgba(255, 215, 0, 0.6), 0 0 150px rgba(186, 85, 211, 0.4);
+}
+
+#med-breathing-circle.contract {
+  transform: scale(0.4);
+  box-shadow: 0 0 25px rgba(186, 85, 211, 0.8);
+}
+
+@keyframes medBreathe {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+
+#med-breathing-text {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 14px;
+  letter-spacing: 0.15em;
+  margin: 0;
+  font-weight: 200;
+}
+
+/* コントロールパネル */
+#med-control-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+}
+
+#med-track-selector {
+  padding: 12px 22px;
+  background: linear-gradient(135deg, rgba(30, 0, 50, 0.7), rgba(50, 0, 80, 0.5));
+  border: 1px solid rgba(255, 215, 0, 0.4);
+  border-radius: 25px;
+  color: #fff;
+  font-size: 13px;
+  font-family: 'Noto Serif JP', sans-serif;
+  cursor: pointer;
+  backdrop-filter: blur(15px);
+  min-width: 260px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23ffd700' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 15px center;
+  padding-right: 40px;
+  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.3);
+  transition: all 0.3s ease;
+}
+
+#med-track-selector:hover, #med-track-selector:focus {
+  border-color: rgba(255, 215, 0, 0.7);
+  outline: none;
+}
+
+#med-track-selector option {
+  background: #1a0835;
+  color: #fff;
+  padding: 10px;
+}
+
+.med-btn-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.med-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 28px;
+  background: linear-gradient(135deg, rgba(186, 85, 211, 0.3) 0%, rgba(138, 43, 226, 0.3) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50px;
+  color: #fff;
+  font-size: 13px;
+  font-family: 'Noto Serif JP', sans-serif;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(15px);
+  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.3);
+}
+
+.med-btn:hover {
+  background: linear-gradient(135deg, rgba(186, 85, 211, 0.5) 0%, rgba(138, 43, 226, 0.5) 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 35px rgba(186, 85, 211, 0.3);
+}
+
+.med-btn.active {
+  background: linear-gradient(135deg, rgba(255, 215, 0, 0.3) 0%, rgba(255, 165, 0, 0.3) 100%);
+  border-color: rgba(255, 215, 0, 0.4);
+}
+
+.med-btn.playing {
+  background: linear-gradient(135deg, rgba(255, 105, 180, 0.3) 0%, rgba(186, 85, 211, 0.3) 100%);
+  animation: medPulse 2s ease-in-out infinite;
+}
+
+@keyframes medPulse {
+  0%, 100% { box-shadow: 0 5px 25px rgba(255, 105, 180, 0.3); }
+  50% { box-shadow: 0 5px 45px rgba(255, 105, 180, 0.5); }
+}
+
+/* ボリューム */
+#med-volume-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+#med-volume-slider {
+  -webkit-appearance: none;
+  width: 120px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 3px;
+}
+
+#med-volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  background: linear-gradient(135deg, #e8d5f0, #ffd4e5);
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(255, 182, 193, 0.5);
+}
+
+/* タイマー */
+#med-timer {
+  position: absolute;
+  top: 20px; right: 20px;
+  color: rgba(255, 255, 255, 0.5);
+  font-family: 'SF Mono', 'Consolas', monospace;
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  z-index: 15;
+}
+
+/* メッセージ */
+#med-message {
+  text-align: center;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  font-weight: 200;
+  max-width: 380px;
+}
+
+#med-message.visible { opacity: 1; }
+
+/* ガイド */
+#med-gesture-guide {
+  position: absolute;
+  bottom: 20px; right: 20px;
+  background: linear-gradient(135deg, rgba(30, 0, 50, 0.8), rgba(50, 0, 80, 0.6));
+  padding: 15px 18px;
+  border-radius: 15px;
+  color: #fff;
+  font-size: 11px;
+  z-index: 20;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: none;
+  backdrop-filter: blur(15px);
+}
+
+#med-gesture-guide.active { display: block; }
+#med-gesture-guide h4 { margin: 0 0 10px 0; color: rgba(255, 215, 0, 0.9); font-size: 12px; font-weight: 400; }
+#med-gesture-guide ul { list-style: none; padding: 0; margin: 0; }
+#med-gesture-guide li { margin: 6px 0; display: flex; align-items: center; gap: 10px; color: rgba(255, 255, 255, 0.7); }
+#med-gesture-guide .g-emoji { font-size: 16px; }
+
+/* 波紋 */
+.med-ripple {
+  position: absolute;
+  border: 1px solid rgba(255, 182, 193, 0.5);
+  border-radius: 50%;
+  animation: medRippleExpand 2s ease-out forwards;
+  pointer-events: none;
+  z-index: 5;
+}
+
+@keyframes medRippleExpand {
+  0% { width: 0; height: 0; opacity: 1; }
+  100% { width: 350px; height: 350px; margin-left: -175px; margin-top: -175px; opacity: 0; }
+}
+
+/* ビジュアライザー */
+#med-visualizer {
+  position: absolute;
+  bottom: 180px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 3px;
+  align-items: flex-end;
+  height: 60px;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  z-index: 15;
+}
+
+#med-visualizer.visible { opacity: 1; }
+
+.med-viz-bar {
+  width: 3px;
+  background: linear-gradient(to top, rgba(186, 85, 211, 0.8), rgba(255, 105, 180, 0.6), rgba(255, 215, 0, 0.4));
+  border-radius: 3px;
+}
+
+/* レスポンシブ */
+@media (max-width: 768px) {
+  #meditation-container { min-height: 600px; }
+  #med-camera-container { width: 130px; height: 97px; }
+  #med-gesture-guide { display: none !important; }
+  .med-btn { padding: 12px 20px; font-size: 12px; }
+  #med-breathing-circle { width: 130px; height: 130px; }
+}
+</style>
+
+<div id="meditation-container">
+  <div id="med-bg-layer"></div>
+  <div id="med-aurora-layer"></div>
+  <div id="med-stars-layer"></div>
+  
+  <div id="med-canvas-container"></div>
+  
+  <div id="med-camera-container">
+    <video id="med-webcam" playsinline></video>
+    <canvas id="med-hand-canvas"></canvas>
+  </div>
+  
+  <div id="med-gesture-display">
+    <span id="med-gesture-icon">✋</span>
+    <span id="med-gesture-text">手を認識中...</span>
+  </div>
+  
+  <div id="med-gesture-guide">
+    <h4>✋ ジェスチャー操作</h4>
+    <ul>
+      <li><span class="g-emoji">✋</span> パー → 拡大</li>
+      <li><span class="g-emoji">✊</span> グー → 集中</li>
+      <li><span class="g-emoji">✌️</span> ピース → 波紋</li>
+    </ul>
+  </div>
+  
+  <div id="med-overlay">
+    <div class="med-title">
+      <h2>✨ Dream Meditation ✨</h2>
+      <p>音楽と光の瞑想体験</p>
+    </div>
+    
+    <div id="med-breathing-guide">
+      <div id="med-breathing-circle"></div>
+      <p id="med-breathing-text">手をかざしてエネルギーを感じて</p>
+    </div>
+    
+    <div id="med-visualizer"></div>
+    
+    <div id="med-control-panel">
+      <select id="med-track-selector">
+        <option value="">🎵 瞑想音楽を選択...</option>
+        <option value="https://utage-system.com/audio/oNmqT8JFnF1y">🌸 和の夢瞑想</option>
+        <option value="https://utage-system.com/audio/6rz5NtwZq5UK">🌅 夜明けの夢瞑想</option>
+        <option value="https://utage-system.com/audio/Qm0I7xxQ8UwF">🔥 夢を追う不死鳥</option>
+        <option value="https://utage-system.com/audio/cOVpeODfRwAt">🕊️ 飛べない鳥の夢を見た</option>
+      </select>
+      
+      <div class="med-btn-row">
+        <button id="med-play-btn" class="med-btn">
+          <span id="med-play-icon">▶</span>
+          <span id="med-play-text">瞑想を始める</span>
+        </button>
+        <button id="med-camera-btn" class="med-btn">
+          <span>📷</span>
+          <span id="med-camera-text">カメラON</span>
+        </button>
+      </div>
+      
+      <div id="med-volume-control">
+        <span>🔊</span>
+        <input type="range" id="med-volume-slider" min="0" max="100" value="70">
+      </div>
+    </div>
+    
+    <div id="med-timer">
+      <span id="med-timer-text">00:00</span>
+    </div>
+    
+    <div id="med-message">
+      <p id="med-message-text">深く息を吸って...ゆっくり吐いて...</p>
+    </div>
+  </div>
+</div>
+
+<!-- Three.js CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- MediaPipe Hands -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+
+<script>
+(function() {
+  'use strict';
+  
+  const PARTICLE_COUNT = 500;
+  const PARTICLE_SPREAD = 45;
+  
+  const MESSAGES = [
+    '深く息を吸って...ゆっくり吐いて...',
+    '手のひらでエネルギーを感じて...',
+    'あなたの夢が光となって広がっていく...',
+    '宇宙のエネルギーがあなたを包んでいます...',
+    '心の中の願いを感じてください...',
+    '手を開いてエネルギーを受け取って...',
+    'あなたは愛され、守られています...',
+    '夢との約束を思い出して...',
+    'ご先祖様があなたを見守っています...',
+    '引き寄せのエネルギーが高まっていく...'
+  ];
+
+  let scene, camera, renderer, particles, pMaterial;
+  let audioContext, analyser, audioSource, audioData, audioElement;
+  let isPlaying = false, startTime = 0, msgIndex = 0, msgInterval;
+  let hands, cameraInst, isCamOn = false, gesture = null, gestureInt = 1;
+  let handPos = { x: 0.5, y: 0.5 };
+  let centerOrb, orbGlow, orbRings = [];
+  
+  function createPTex() {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.2, 'rgba(255,255,255,0.8)');
+    g.addColorStop(0.5, 'rgba(255,200,255,0.4)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c);
+    t.needsUpdate = true;
+    return t;
+  }
+  
+  function init() {
+    if (typeof THREE === 'undefined') { setTimeout(init, 100); return; }
+    initThree();
+    initViz();
+    initAudio();
+    initEvents();
+    animate();
+  }
+  
+  function initThree() {
+    const c = document.getElementById('med-canvas-container');
+    if (!c) return;
+    
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(75, c.clientWidth / c.clientHeight, 0.1, 1000);
+    camera.position.z = 55;
+    
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(c.clientWidth, c.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x000000, 0);
+    c.appendChild(renderer.domElement);
+    
+    createParts();
+    createOrb();
+    createRings();
+    
+    window.addEventListener('resize', onResize);
+  }
+  
+  function createOrb() {
+    const g1 = new THREE.SphereGeometry(5, 64, 64);
+    const m1 = new THREE.MeshBasicMaterial({ color: 0xBA55D3, transparent: true, opacity: 0.5 });
+    centerOrb = new THREE.Mesh(g1, m1);
+    scene.add(centerOrb);
+    
+    const g2 = new THREE.SphereGeometry(9, 64, 64);
+    const m2 = new THREE.MeshBasicMaterial({ color: 0xFF69B4, transparent: true, opacity: 0.15, side: THREE.BackSide });
+    orbGlow = new THREE.Mesh(g2, m2);
+    scene.add(orbGlow);
+  }
+  
+  function createRings() {
+    const colors = [0xBA55D3, 0xFF69B4, 0xFFD700];
+    for (let i = 0; i < 3; i++) {
+      const g = new THREE.RingGeometry(10 + i * 3.5, 10.4 + i * 3.5, 64);
+      const m = new THREE.MeshBasicMaterial({ color: colors[i], transparent: true, opacity: 0.18 - i * 0.04, side: THREE.DoubleSide });
+      const r = new THREE.Mesh(g, m);
+      r.rotation.x = Math.PI / 2 + (i * 0.3);
+      r.rotation.y = i * 0.5;
+      scene.add(r);
+      orbRings.push(r);
+    }
+  }
+  
+  function createParts() {
+    const g = new THREE.BufferGeometry();
+    const pos = new Float32Array(PARTICLE_COUNT * 3);
+    const col = new Float32Array(PARTICLE_COUNT * 3);
+    const siz = new Float32Array(PARTICLE_COUNT);
+    const vel = new Float32Array(PARTICLE_COUNT * 3);
+    
+    const palette = [
+      new THREE.Color(0xE8D5F0), new THREE.Color(0xFFD4E5),
+      new THREE.Color(0xFFE4B5), new THREE.Color(0xE0E7FF),
+      new THREE.Color(0xFFF0F5), new THREE.Color(0xF0E6FF),
+      new THREE.Color(0xFFE4E1), new THREE.Color(0xFFFACD)
+    ];
+    
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      const r = 8 + Math.random() * PARTICLE_SPREAD;
+      const t = Math.random() * Math.PI * 2;
+      const p = Math.acos(2 * Math.random() - 1);
+      
+      pos[i3] = r * Math.sin(p) * Math.cos(t);
+      pos[i3 + 1] = r * Math.sin(p) * Math.sin(t);
+      pos[i3 + 2] = r * Math.cos(p);
+      
+      const c = palette[Math.floor(Math.random() * palette.length)];
+      col[i3] = c.r; col[i3 + 1] = c.g; col[i3 + 2] = c.b;
+      siz[i] = 2 + Math.random() * 3.5;
+      vel[i3] = (Math.random() - 0.5) * 0.01;
+      vel[i3 + 1] = (Math.random() - 0.5) * 0.01;
+      vel[i3 + 2] = (Math.random() - 0.5) * 0.01;
+    }
+    
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('size', new THREE.BufferAttribute(siz, 1));
+    g.userData.velocities = vel;
+    
+    pMaterial = new THREE.PointsMaterial({
+      size: 3, map: createPTex(), vertexColors: true,
+      transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending,
+      sizeAttenuation: true, depthWrite: false
+    });
+    
+    particles = new THREE.Points(g, pMaterial);
+    scene.add(particles);
+  }
+  
+  function initViz() {
+    const v = document.getElementById('med-visualizer');
+    if (!v) return;
+    for (let i = 0; i < 36; i++) {
+      const b = document.createElement('div');
+      b.className = 'med-viz-bar';
+      b.style.height = '4px';
+      v.appendChild(b);
+    }
+  }
+  
+  async function initHands() {
+    const vid = document.getElementById('med-webcam');
+    const can = document.getElementById('med-hand-canvas');
+    const ctx = can.getContext('2d');
+    
+    hands = new Hands({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
+    hands.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.7, minTrackingConfidence: 0.5 });
+    
+    hands.onResults(r => {
+      ctx.save();
+      ctx.clearRect(0, 0, can.width, can.height);
+      if (r.multiHandLandmarks && r.multiHandLandmarks.length > 0) {
+        for (const lm of r.multiHandLandmarks) {
+          drawConnectors(ctx, lm, HAND_CONNECTIONS, { color: 'rgba(186,85,211,0.6)', lineWidth: 2 });
+          drawLandmarks(ctx, lm, { color: 'rgba(255,105,180,0.8)', lineWidth: 1, radius: 3 });
+          const g = detectG(lm);
+          updateGUI(g);
+          applyGEffect(g, lm);
+        }
+      } else { updateGUI(null); }
+      ctx.restore();
+    });
+    
+    cameraInst = new Camera(vid, { onFrame: async () => { await hands.send({ image: vid }); }, width: 320, height: 240 });
+    await cameraInst.start();
+    
+    document.getElementById('med-camera-container').classList.add('active');
+    document.getElementById('med-gesture-display').classList.add('active');
+    document.getElementById('med-gesture-guide').classList.add('active');
+    document.getElementById('med-camera-btn').classList.add('active');
+    document.getElementById('med-camera-text').textContent = 'カメラOFF';
+  }
+  
+  function detectG(lm) {
+    const tips = [4, 8, 12, 16, 20], pips = [3, 6, 10, 14, 18];
+    const up = [lm[4].x < lm[3].x];
+    for (let i = 1; i < 5; i++) up.push(lm[tips[i]].y < lm[pips[i]].y);
+    const tot = up.filter(f => f).length;
+    handPos = { x: lm[9].x, y: lm[9].y };
+    if (tot >= 4) return 'open';
+    if (tot === 0) return 'fist';
+    if (up[1] && !up[2] && !up[3] && !up[4]) return 'point';
+    if (up[1] && up[2] && !up[3] && !up[4]) return 'peace';
+    return 'unknown';
+  }
+  
+  function updateGUI(g) {
+    const ic = document.getElementById('med-gesture-icon');
+    const tx = document.getElementById('med-gesture-text');
+    const ci = document.getElementById('med-breathing-circle');
+    gesture = g;
+    
+    if (!g) { ic.textContent = '👋'; tx.textContent = '手を映して'; ci.classList.remove('expand', 'contract'); gestureInt = 1; return; }
+    
+    switch (g) {
+      case 'open': ic.textContent = '✋'; tx.textContent = 'エネルギー拡大！'; ci.classList.add('expand'); ci.classList.remove('contract'); gestureInt = 1.7; break;
+      case 'fist': ic.textContent = '✊'; tx.textContent = 'エネルギー集中！'; ci.classList.add('contract'); ci.classList.remove('expand'); gestureInt = 0.3; break;
+      case 'point': ic.textContent = '👆'; tx.textContent = '操作中'; ci.classList.remove('expand', 'contract'); gestureInt = 1; break;
+      case 'peace': ic.textContent = '✌️'; tx.textContent = '波紋！'; rippleCenter(); ci.classList.remove('expand', 'contract'); gestureInt = 1; break;
+      default: ic.textContent = '🤚'; tx.textContent = '認識中...'; ci.classList.remove('expand', 'contract'); gestureInt = 1;
+    }
+  }
+  
+  function applyGEffect(g, lm) {
+    if (!particles || !g) return;
+    const pos = particles.geometry.attributes.position.array;
+    const vel = particles.geometry.userData.velocities;
+    const hx = (handPos.x - 0.5) * 90, hy = (0.5 - handPos.y) * 90;
+    
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      const x = pos[i3], y = pos[i3 + 1], z = pos[i3 + 2];
+      const d = Math.sqrt(x*x + y*y + z*z) || 1;
+      
+      switch (g) {
+        case 'open': vel[i3] += (x / d) * 0.035; vel[i3 + 1] += (y / d) * 0.035; vel[i3 + 2] += (z / d) * 0.035; break;
+        case 'fist': vel[i3] -= (x / d) * 0.02; vel[i3 + 1] -= (y / d) * 0.02; vel[i3 + 2] -= (z / d) * 0.02; break;
+        case 'point': vel[i3] += (hx - x) * 0.0007; vel[i3 + 1] += (hy - y) * 0.0007; break;
+      }
+    }
+    
+    if (centerOrb) {
+      const ts = g === 'open' ? 1.4 : g === 'fist' ? 0.5 : 1;
+      centerOrb.scale.lerp(new THREE.Vector3(ts, ts, ts), 0.07);
+      orbGlow.scale.lerp(new THREE.Vector3(ts * 1.3, ts * 1.3, ts * 1.3), 0.07);
+    }
+  }
+  
+  function rippleCenter() {
+    const c = document.getElementById('meditation-container');
+    if (!c) return;
+    const r = document.createElement('div');
+    r.className = 'med-ripple';
+    r.style.left = '50%'; r.style.top = '50%';
+    c.appendChild(r);
+    setTimeout(() => r.remove(), 2000);
+    pulseParts();
+  }
+  
+  function initAudio() {
+    audioElement = new Audio();
+    audioElement.crossOrigin = 'anonymous';
+    audioElement.loop = true;
+    const vs = document.getElementById('med-volume-slider');
+    if (vs) audioElement.volume = vs.value / 100;
+  }
+  
+  function setupAC() {
+    if (audioContext) return;
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioContext.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.85;
+    audioSource = audioContext.createMediaElementSource(audioElement);
+    audioSource.connect(analyser);
+    analyser.connect(audioContext.destination);
+    audioData = new Uint8Array(analyser.frequencyBinCount);
+  }
+  
+  function initEvents() {
+    const ts = document.getElementById('med-track-selector');
+    if (ts) ts.addEventListener('change', function() { if (this.value) loadTrack(this.value); });
+    
+    const pb = document.getElementById('med-play-btn');
+    if (pb) pb.addEventListener('click', togglePlay);
+    
+    const cb = document.getElementById('med-camera-btn');
+    if (cb) cb.addEventListener('click', toggleCam);
+    
+    const bc = document.getElementById('med-breathing-circle');
+    if (bc) bc.addEventListener('click', togglePlay);
+    
+    const vs = document.getElementById('med-volume-slider');
+    if (vs) vs.addEventListener('input', function() { if (audioElement) audioElement.volume = this.value / 100; });
+    
+    const cont = document.getElementById('meditation-container');
+    if (cont) cont.addEventListener('click', createRipple);
+  }
+  
+  async function toggleCam() {
+    if (isCamOn) {
+      if (cameraInst) cameraInst.stop();
+      document.getElementById('med-camera-container').classList.remove('active');
+      document.getElementById('med-gesture-display').classList.remove('active');
+      document.getElementById('med-gesture-guide').classList.remove('active');
+      document.getElementById('med-camera-btn').classList.remove('active');
+      document.getElementById('med-camera-text').textContent = 'カメラON';
+      isCamOn = false; gesture = null; gestureInt = 1;
+    } else {
+      try { await initHands(); isCamOn = true; } catch (e) { console.error(e); alert('カメラを起動できませんでした'); }
+    }
+  }
+  
+  function loadTrack(url) {
+    if (isPlaying) stopMed();
+    audioElement.src = url;
+    audioElement.load();
+    document.getElementById('med-breathing-text').textContent = 'タップして開始';
+  }
+  
+  function togglePlay() {
+    const ts = document.getElementById('med-track-selector');
+    if (!ts || !ts.value) { alert('🎵 まず瞑想音楽を選択してください'); return; }
+    isPlaying ? stopMed() : startMed();
+  }
+  
+  function startMed() {
+    setupAC();
+    if (audioContext && audioContext.state === 'suspended') audioContext.resume();
+    audioElement.play().then(() => { isPlaying = true; startTime = Date.now(); updateUI(true); startMsgRot(); }).catch(e => { isPlaying = true; startTime = Date.now(); updateUI(true); startMsgRot(); });
+  }
+  
+  function stopMed() { audioElement.pause(); isPlaying = false; updateUI(false); stopMsgRot(); }
+  
+  function updateUI(p) {
+    const pi = document.getElementById('med-play-icon');
+    const pt = document.getElementById('med-play-text');
+    const pb = document.getElementById('med-play-btn');
+    const bt = document.getElementById('med-breathing-text');
+    const msg = document.getElementById('med-message');
+    const viz = document.getElementById('med-visualizer');
+    
+    if (pi) pi.textContent = p ? '⏸' : '▶';
+    if (pt) pt.textContent = p ? '瞑想を止める' : '瞑想を始める';
+    if (pb) pb.classList.toggle('playing', p);
+    if (bt) bt.textContent = p ? '手をかざしてエネルギーを感じて' : 'タップして開始';
+    if (msg) msg.classList.toggle('visible', p);
+    if (viz) viz.classList.toggle('visible', p);
+  }
+  
+  function startMsgRot() { updateMsg(); msgInterval = setInterval(updateMsg, 10000); }
+  function stopMsgRot() { if (msgInterval) clearInterval(msgInterval); }
+  
+  function updateMsg() {
+    const mt = document.getElementById('med-message-text');
+    if (mt) { msgIndex = (msgIndex + 1) % MESSAGES.length; mt.style.opacity = 0; setTimeout(() => { mt.textContent = MESSAGES[msgIndex]; mt.style.opacity = 1; }, 500); }
+  }
+  
+  function updateTimer() {
+    if (!isPlaying) return;
+    const el = Math.floor((Date.now() - startTime) / 1000);
+    const m = Math.floor(el / 60).toString().padStart(2, '0');
+    const s = (el % 60).toString().padStart(2, '0');
+    const tt = document.getElementById('med-timer-text');
+    if (tt) tt.textContent = `${m}:${s}`;
+  }
+  
+  function updateViz() {
+    if (!isPlaying || !analyser || !audioData) return;
+    const bars = document.querySelectorAll('.med-viz-bar');
+    if (!bars.length) return;
+    analyser.getByteFrequencyData(audioData);
+    const step = Math.floor(audioData.length / bars.length);
+    bars.forEach((b, i) => { b.style.height = Math.max(4, (audioData[i * step] / 255) * 60) + 'px'; });
+  }
+  
+  function createRipple(e) {
+    if (e.target.closest('#med-control-panel') || e.target.closest('#med-breathing-guide') || e.target.closest('#med-camera-container') || e.target.closest('#med-gesture-guide')) return;
+    const c = document.getElementById('meditation-container');
+    const r = document.createElement('div');
+    r.className = 'med-ripple';
+    r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
+    c.appendChild(r);
+    setTimeout(() => r.remove(), 2000);
+    pulseParts();
+  }
+  
+  function pulseParts() {
+    if (!particles) return;
+    const pos = particles.geometry.attributes.position.array;
+    const vel = particles.geometry.userData.velocities;
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      const x = pos[i3], y = pos[i3 + 1], z = pos[i3 + 2];
+      const d = Math.sqrt(x*x + y*y + z*z) || 1;
+      vel[i3] += (x / d) * 0.1; vel[i3 + 1] += (y / d) * 0.1; vel[i3 + 2] += (z / d) * 0.1;
+    }
+  }
+  
+  function animate() {
+    requestAnimationFrame(animate);
+    
+    let ai = 0, bi = 0;
+    if (isPlaying && analyser && audioData) {
+      analyser.getByteFrequencyData(audioData);
+      ai = audioData.reduce((a, b) => a + b, 0) / audioData.length / 255;
+      bi = audioData.slice(0, 10).reduce((a, b) => a + b, 0) / 10 / 255;
+      updateViz();
+    } else if (isPlaying) {
+      const t = Date.now() * 0.001;
+      ai = 0.3 + Math.sin(t) * 0.2;
+      bi = 0.3 + Math.sin(t * 0.5) * 0.2;
+    }
+    
+    const ei = ai * gestureInt;
+    updateParts(ei, bi);
+    updateOrb(ei);
+    updateRings(ei);
+    
+    if (camera) {
+      const t = Date.now() * 0.00007;
+      camera.position.x = Math.sin(t) * 10;
+      camera.position.y = Math.cos(t * 0.7) * 5;
+      camera.lookAt(0, 0, 0);
+    }
+    
+    updateTimer();
+    if (renderer && scene && camera) renderer.render(scene, camera);
+  }
+  
+  function updateOrb(int) {
+    if (!centerOrb) return;
+    const t = Date.now() * 0.001;
+    centerOrb.material.opacity = 0.3 + int * 0.4;
+    orbGlow.material.opacity = 0.1 + int * 0.15;
+    const h = (t * 0.03) % 1;
+    centerOrb.material.color.setHSL(h * 0.15 + 0.8, 0.6, 0.5 + int * 0.2);
+  }
+  
+  function updateRings(int) {
+    const t = Date.now() * 0.001;
+    orbRings.forEach((r, i) => {
+      r.rotation.z += 0.0015 * (i + 1) * (1 + int);
+      r.rotation.x = Math.PI / 2 + Math.sin(t * 0.5 + i) * 0.3;
+      r.material.opacity = (0.15 - i * 0.04) * (1 + int);
+    });
+  }
+  
+  function updateParts(int, bass) {
+    if (!particles) return;
+    const pos = particles.geometry.attributes.position.array;
+    const vel = particles.geometry.userData.velocities;
+    const t = Date.now() * 0.001;
+    
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      let x = pos[i3], y = pos[i3 + 1], z = pos[i3 + 2];
+      const ab = isPlaying ? (1 + int * 1.3) : 1;
+      
+      vel[i3] += (Math.sin(t + i * 0.1) * 0.0025 + (Math.random() - 0.5) * 0.004) * ab;
+      vel[i3 + 1] += (Math.cos(t + i * 0.1) * 0.0025 + (Math.random() - 0.5) * 0.004) * ab;
+      vel[i3 + 2] += Math.sin(t * 0.5 + i * 0.05) * 0.0025 * ab;
+      
+      if (bass > 0.5) {
+        const d = Math.sqrt(x*x + y*y + z*z) || 1;
+        vel[i3] += (x / d) * bass * 0.012;
+        vel[i3 + 1] += (y / d) * bass * 0.012;
+        vel[i3 + 2] += (z / d) * bass * 0.012;
+      }
+      
+      vel[i3] *= 0.98; vel[i3 + 1] *= 0.98; vel[i3 + 2] *= 0.98;
+      x += vel[i3]; y += vel[i3 + 1]; z += vel[i3 + 2];
+      
+      const maxD = PARTICLE_SPREAD * (1 + int * gestureInt * 0.4);
+      const d = Math.sqrt(x*x + y*y + z*z);
+      if (d > maxD) { const s = maxD / d; x *= s; y *= s; z *= s; vel[i3] *= -0.3; vel[i3 + 1] *= -0.3; vel[i3 + 2] *= -0.3; }
+      
+      const minD = 7;
+      if (d < minD) { const pf = (minD - d) * 0.018; vel[i3] += (x / d) * pf; vel[i3 + 1] += (y / d) * pf; vel[i3 + 2] += (z / d) * pf; }
+      
+      pos[i3] = x; pos[i3 + 1] = y; pos[i3 + 2] = z;
+    }
+    
+    particles.geometry.attributes.position.needsUpdate = true;
+    particles.rotation.y += 0.0007 + (int * 0.0018);
+    particles.rotation.x += 0.00015;
+    pMaterial.size = 3 * (1 + int * 0.25);
+    pMaterial.opacity = 0.7 + int * 0.3;
+  }
+  
+  function onResize() {
+    const c = document.getElementById('med-canvas-container');
+    if (!c || !camera || !renderer) return;
+    camera.aspect = c.clientWidth / c.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(c.clientWidth, c.clientHeight);
+  }
+  
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+
+
+

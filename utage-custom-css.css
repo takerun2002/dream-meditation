@@ -1,0 +1,315 @@
+/* ========================================
+   スピリチュアル瞑想3D体験 - UTAGE カスタムCSS
+   ========================================
+   このCSSをUTAGEのカスタムCSS欄にコピペしてください
+*/
+
+/* === メインコンテナ === */
+#meditation-container {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  min-height: 600px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0a0015 0%, #1a0a2e 30%, #2d1b4e 60%, #1a0a2e 100%);
+}
+
+/* === 3Dキャンバス === */
+#canvas-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+#canvas-container canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* === オーバーレイUI === */
+#meditation-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 40px 20px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+#meditation-overlay > * {
+  pointer-events: auto;
+}
+
+/* === タイトル === */
+.meditation-title {
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 0 20px rgba(186, 85, 211, 0.8), 0 0 40px rgba(138, 43, 226, 0.5);
+}
+
+.meditation-title h2 {
+  font-family: 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  font-size: clamp(24px, 5vw, 36px);
+  font-weight: 300;
+  letter-spacing: 0.3em;
+  margin: 0 0 10px 0;
+  background: linear-gradient(90deg, #e0b0ff, #ff69b4, #dda0dd);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.meditation-title p {
+  font-size: clamp(12px, 3vw, 16px);
+  color: rgba(255, 255, 255, 0.7);
+  margin: 0;
+  letter-spacing: 0.2em;
+}
+
+/* === 呼吸ガイド === */
+#breathing-guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+#breathing-circle {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(186, 85, 211, 0.6) 0%, rgba(138, 43, 226, 0.3) 50%, transparent 70%);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 
+    0 0 30px rgba(186, 85, 211, 0.5),
+    0 0 60px rgba(138, 43, 226, 0.3),
+    inset 0 0 30px rgba(255, 255, 255, 0.1);
+  animation: breathe 8s ease-in-out infinite;
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+
+#breathing-circle:hover {
+  transform: scale(1.05);
+}
+
+#breathing-circle.playing {
+  animation: breathe-active 4s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: 0.7; }
+  50% { transform: scale(1.2); opacity: 1; }
+}
+
+@keyframes breathe-active {
+  0%, 100% { transform: scale(0.8); opacity: 0.6; }
+  50% { transform: scale(1.4); opacity: 1; }
+}
+
+#breathing-text {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  margin: 0;
+  transition: opacity 0.5s ease;
+}
+
+/* === コントロールパネル === */
+#control-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.meditation-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 40px;
+  background: linear-gradient(135deg, rgba(186, 85, 211, 0.4) 0%, rgba(138, 43, 226, 0.4) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50px;
+  color: #fff;
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(10px);
+}
+
+.meditation-btn:hover {
+  background: linear-gradient(135deg, rgba(186, 85, 211, 0.6) 0%, rgba(138, 43, 226, 0.6) 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(186, 85, 211, 0.4);
+}
+
+.meditation-btn.playing {
+  background: linear-gradient(135deg, rgba(255, 105, 180, 0.4) 0%, rgba(186, 85, 211, 0.4) 100%);
+}
+
+#play-icon {
+  font-size: 18px;
+}
+
+/* === ボリュームコントロール === */
+#volume-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+#volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 120px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+  outline: none;
+}
+
+#volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(135deg, #ba55d3, #8a2be2);
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(186, 85, 211, 0.5);
+}
+
+#volume-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(135deg, #ba55d3, #8a2be2);
+  border-radius: 50%;
+  cursor: pointer;
+  border: none;
+}
+
+/* === タイマー === */
+#timer-display {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  color: rgba(255, 255, 255, 0.6);
+  font-family: 'Courier New', monospace;
+  font-size: 18px;
+  letter-spacing: 0.1em;
+}
+
+/* === メッセージ === */
+#meditation-message {
+  text-align: center;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+#meditation-message.visible {
+  opacity: 1;
+}
+
+#meditation-message p {
+  margin: 0;
+  font-family: 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+}
+
+/* === レスポンシブ === */
+@media (max-width: 768px) {
+  #meditation-container {
+    min-height: 500px;
+  }
+  
+  #meditation-overlay {
+    padding: 30px 15px;
+  }
+  
+  #breathing-circle {
+    width: 100px;
+    height: 100px;
+  }
+  
+  .meditation-btn {
+    padding: 12px 30px;
+    font-size: 14px;
+  }
+  
+  #timer-display {
+    top: 15px;
+    right: 15px;
+    font-size: 14px;
+  }
+}
+
+/* === 星のきらめきエフェクト（オプション） === */
+.sparkle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #fff;
+  border-radius: 50%;
+  animation: sparkle-fade 2s ease-out forwards;
+  pointer-events: none;
+  z-index: 5;
+}
+
+@keyframes sparkle-fade {
+  0% { 
+    transform: scale(0); 
+    opacity: 1; 
+  }
+  50% { 
+    transform: scale(1.5); 
+    opacity: 0.8; 
+  }
+  100% { 
+    transform: scale(2); 
+    opacity: 0; 
+  }
+}
+
+/* === 波紋エフェクト === */
+.ripple {
+  position: absolute;
+  border: 2px solid rgba(186, 85, 211, 0.6);
+  border-radius: 50%;
+  animation: ripple-expand 1.5s ease-out forwards;
+  pointer-events: none;
+  z-index: 5;
+}
+
+@keyframes ripple-expand {
+  0% { 
+    width: 0; 
+    height: 0; 
+    opacity: 1; 
+  }
+  100% { 
+    width: 200px; 
+    height: 200px; 
+    margin-left: -100px;
+    margin-top: -100px;
+    opacity: 0; 
+  }
+}
+
+
+

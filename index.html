@@ -235,19 +235,58 @@
 
     .meditation-volume input {
       -webkit-appearance: none;
-      width: 110px;
-      height: 4px;
+      appearance: none;
+      width: 140px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 4px;
+      outline: none;
+      cursor: pointer;
+      touch-action: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .meditation-volume input::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 8px;
       background: rgba(255, 255, 255, 0.15);
       border-radius: 4px;
     }
 
     .meditation-volume input::-webkit-slider-thumb {
       -webkit-appearance: none;
-      width: 16px; height: 16px;
+      appearance: none;
+      width: 28px;
+      height: 28px;
       background: linear-gradient(135deg, #c4b5fd, #f9a8d4);
       border-radius: 50%;
       cursor: pointer;
-      box-shadow: 0 0 10px rgba(196, 181, 253, 0.5);
+      box-shadow: 0 0 15px rgba(196, 181, 253, 0.6);
+      margin-top: -10px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .meditation-volume input::-moz-range-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 4px;
+    }
+
+    .meditation-volume input::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, #c4b5fd, #f9a8d4);
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 0 15px rgba(196, 181, 253, 0.6);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .meditation-volume input:active::-webkit-slider-thumb {
+      transform: scale(1.2);
+      box-shadow: 0 0 25px rgba(196, 181, 253, 0.8);
     }
 
     .meditation-timer {

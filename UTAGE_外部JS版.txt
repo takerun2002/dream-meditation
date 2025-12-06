@@ -1,0 +1,372 @@
+<!-- ============================================
+     ✨ Dream Meditation - 水晶瞑想
+     UTAGEカスタムHTMLに貼り付けてください
+     
+     ⚠️ 重要：このファイルは外部JSを読み込みます
+     GitHub Gistにmeditation-player.jsをアップロード後、
+     下記のscript srcを更新してください
+============================================ -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@300;400&family=Shippori+Mincho:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  .meditation-container {
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    min-height: 600px;
+    overflow: hidden;
+    background: #020008;
+  }
+
+  .meditation-bg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    background: 
+      radial-gradient(ellipse at 30% 20%, rgba(88, 28, 135, 0.25) 0%, transparent 50%),
+      radial-gradient(ellipse at 70% 80%, rgba(157, 23, 77, 0.2) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(30, 58, 138, 0.15) 0%, transparent 60%),
+      radial-gradient(ellipse at 20% 70%, rgba(6, 182, 212, 0.1) 0%, transparent 40%),
+      linear-gradient(180deg, #020010 0%, #0a0525 30%, #120835 50%, #0a0420 70%, #020010 100%);
+    animation: med-bg-breathe 20s ease-in-out infinite;
+  }
+
+  @keyframes med-bg-breathe {
+    0%, 100% { filter: brightness(1) hue-rotate(0deg); }
+    50% { filter: brightness(1.1) hue-rotate(10deg); }
+  }
+
+  .meditation-stars {
+    position: absolute;
+    top: 0; left: 0;
+    width: 200%; height: 200%;
+    z-index: 1;
+    background-image: 
+      radial-gradient(1px 1px at 80px 60px, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 180px 140px, rgba(255,255,255,0.9), transparent),
+      radial-gradient(1px 1px at 280px 90px, #fff, transparent),
+      radial-gradient(2px 2px at 380px 180px, rgba(255,200,255,0.8), transparent),
+      radial-gradient(1px 1px at 480px 120px, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 150px 200px, rgba(200,220,255,0.9), transparent),
+      radial-gradient(2px 2px at 550px 80px, rgba(255,230,200,0.7), transparent);
+    background-size: 600px 280px;
+    animation: med-stars-drift 150s linear infinite;
+  }
+
+  @keyframes med-stars-drift {
+    0% { transform: translate(0, 0); }
+    100% { transform: translate(-300px, -140px); }
+  }
+
+  .meditation-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 5;
+  }
+
+  .meditation-kinman {
+    position: absolute;
+    bottom: 15%;
+    right: 8%;
+    z-index: 15;
+    pointer-events: none;
+  }
+
+  .meditation-kinman img {
+    width: 160px;
+    height: auto;
+    filter: drop-shadow(0 0 30px rgba(255, 215, 0, 0.5));
+    animation: med-kinman-float 5s ease-in-out infinite, med-kinman-glow 3s ease-in-out infinite;
+  }
+
+  @keyframes med-kinman-float {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-15px) rotate(2deg); }
+  }
+
+  @keyframes med-kinman-glow {
+    0%, 100% { filter: drop-shadow(0 0 25px rgba(255, 215, 0, 0.4)); }
+    50% { filter: drop-shadow(0 0 40px rgba(255, 215, 0, 0.7)); }
+  }
+
+  .meditation-overlay {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 40px 20px;
+    pointer-events: none;
+  }
+
+  .meditation-overlay > * { pointer-events: auto; }
+
+  .meditation-title {
+    text-align: center;
+  }
+
+  .meditation-title h1 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: clamp(22px, 5vw, 38px);
+    font-weight: 400;
+    letter-spacing: 0.4em;
+    margin: 0 0 10px 0;
+    background: linear-gradient(90deg, #c4b5fd, #f9a8d4, #fff, #fde68a, #c4b5fd);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: med-title-shimmer 6s linear infinite;
+  }
+
+  @keyframes med-title-shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  .meditation-title p {
+    font-size: clamp(10px, 2.5vw, 13px);
+    color: rgba(255, 255, 255, 0.5);
+    letter-spacing: 0.3em;
+  }
+
+  .meditation-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .meditation-breathing {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 13px;
+    letter-spacing: 0.15em;
+    text-align: center;
+  }
+
+  .meditation-select {
+    padding: 14px 22px;
+    background: linear-gradient(135deg, rgba(30, 10, 60, 0.9), rgba(60, 20, 90, 0.7));
+    border: 1px solid rgba(196, 181, 253, 0.4);
+    border-radius: 30px;
+    color: #fff;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    backdrop-filter: blur(20px);
+    width: 100%;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23c4b5fd' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    padding-right: 42px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  }
+
+  .meditation-select:hover, .meditation-select:focus {
+    border-color: rgba(196, 181, 253, 0.7);
+    box-shadow: 0 4px 30px rgba(139, 92, 246, 0.3);
+    outline: none;
+  }
+
+  .meditation-select option {
+    background: #1e0a3c;
+    color: #fff;
+  }
+
+  .meditation-btn-row {
+    display: flex;
+    gap: 12px;
+  }
+
+  .meditation-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 28px;
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.4), rgba(236, 72, 153, 0.3));
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 50px;
+    color: #fff;
+    font-size: 13px;
+    font-family: inherit;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    backdrop-filter: blur(15px);
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  }
+
+  .meditation-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(139, 92, 246, 0.4);
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+
+  .meditation-btn.playing {
+    background: linear-gradient(135deg, rgba(236, 72, 153, 0.5), rgba(139, 92, 246, 0.4));
+    animation: med-btn-glow 2s ease-in-out infinite;
+  }
+
+  @keyframes med-btn-glow {
+    0%, 100% { box-shadow: 0 4px 25px rgba(236, 72, 153, 0.4); }
+    50% { box-shadow: 0 4px 40px rgba(236, 72, 153, 0.6); }
+  }
+
+  .meditation-volume {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 14px;
+  }
+
+  .meditation-volume input {
+    -webkit-appearance: none;
+    width: 110px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 4px;
+  }
+
+  .meditation-volume input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    background: linear-gradient(135deg, #c4b5fd, #f9a8d4);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(196, 181, 253, 0.5);
+  }
+
+  .meditation-timer {
+    position: absolute;
+    top: 20px; right: 20px;
+    color: rgba(255, 255, 255, 0.35);
+    font-family: 'SF Mono', monospace;
+    font-size: 15px;
+    z-index: 25;
+  }
+
+  .meditation-message {
+    text-align: center;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 14px;
+    letter-spacing: 0.12em;
+    opacity: 0;
+    transition: opacity 1s ease;
+    font-family: 'Shippori Mincho', serif;
+    max-width: 350px;
+  }
+
+  .meditation-message.visible { opacity: 1; }
+
+  .meditation-visualizer {
+    position: absolute;
+    bottom: 200px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 3px;
+    align-items: flex-end;
+    height: 50px;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    z-index: 25;
+  }
+
+  .meditation-visualizer.visible { opacity: 1; }
+
+  .meditation-viz-bar {
+    width: 3px;
+    background: linear-gradient(to top, rgba(139, 92, 246, 0.9), rgba(236, 72, 153, 0.7), rgba(253, 230, 138, 0.5));
+    border-radius: 3px;
+  }
+
+  .meditation-ripple {
+    position: absolute;
+    border: 1px solid rgba(196, 181, 253, 0.5);
+    border-radius: 50%;
+    animation: med-ripple-out 2s ease-out forwards;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  @keyframes med-ripple-out {
+    0% { width: 0; height: 0; opacity: 1; }
+    100% { width: 350px; height: 350px; margin-left: -175px; margin-top: -175px; opacity: 0; }
+  }
+
+  @media (max-width: 768px) {
+    .meditation-btn { padding: 12px 22px; font-size: 12px; }
+    .meditation-kinman img { width: 100px; }
+    .meditation-kinman { right: 5%; bottom: 12%; }
+  }
+</style>
+
+<div class="meditation-container">
+  <div class="meditation-bg"></div>
+  <div class="meditation-stars"></div>
+  <div class="meditation-canvas" id="meditation-canvas"></div>
+  
+  <div class="meditation-kinman">
+    <img src="https://utagesystem.s3.ap-northeast-1.amazonaws.com/zK2fFjq0LlXO/Qm1dcxUp9cwj/Ac1pUjzKfSikl4cOgQ6WujRAw9Ic3EMBWeRkVefs.png" alt="KINMAN" />
+  </div>
+  
+  <div class="meditation-overlay">
+    <div class="meditation-title">
+      <h1>✨ Dream Meditation ✨</h1>
+      <p>水晶とKINMANのスピリチュアル瞑想</p>
+    </div>
+    
+    <div class="meditation-controls">
+      <p class="meditation-breathing" id="med-breathing">水晶のエネルギーを感じて...</p>
+      
+      <div class="meditation-visualizer" id="med-visualizer"></div>
+      
+      <select class="meditation-select" id="med-track">
+        <option value="">🎵 瞑想音楽を選択...</option>
+        <option value="https://s3.ap-northeast-1.wasabisys.com/utagesystem-video/zK2fFjq0LlXO/oNmqT8JFnF1y/audio.m3u8">🌸 和の夢瞑想</option>
+        <option value="https://s3.ap-northeast-1.wasabisys.com/utagesystem-video/zK2fFjq0LlXO/6rz5NtwZq5UK/audio.m3u8">🌅 夜明けの夢瞑想</option>
+        <option value="https://s3.ap-northeast-1.wasabisys.com/utagesystem-video/zK2fFjq0LlXO/Qm0I7xxQ8UwF/audio.m3u8">🔥 夢を追う不死鳥</option>
+        <option value="https://s3.ap-northeast-1.wasabisys.com/utagesystem-video/zK2fFjq0LlXO/cOVpeODfRwAt/audio.m3u8">🕊️ 飛べない鳥の夢を見た</option>
+      </select>
+      
+      <div class="meditation-btn-row">
+        <button class="meditation-btn" id="med-play">
+          <span id="med-icon">▶</span>
+          <span id="med-text">瞑想を始める</span>
+        </button>
+      </div>
+      
+      <div class="meditation-volume">
+        <span>🔊</span>
+        <input type="range" id="med-volume" min="0" max="100" value="70">
+      </div>
+    </div>
+    
+    <div class="meditation-timer" id="med-timer">00:00</div>
+    
+    <div class="meditation-message" id="med-message">
+      <p id="med-msg-text">深く息を吸って...ゆっくり吐いて...</p>
+    </div>
+  </div>
+</div>
+
+<!-- ⚠️ 以下のscript srcをGitHub Gistの実際のURLに更新してください -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script src="https://gist.githubusercontent.com/YOUR_USERNAME/YOUR_GIST_ID/raw/meditation-player.js"></script>
+

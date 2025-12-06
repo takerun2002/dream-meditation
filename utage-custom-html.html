@@ -1,0 +1,58 @@
+<!-- ========================================
+   スピリチュアル瞑想3D体験 - UTAGE カスタムHTML
+   ========================================
+   このHTMLをUTAGEのカスタムHTML欄にコピペしてください
+-->
+
+<!-- Three.js CDN (軽量版) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<!-- メインコンテナ -->
+<div id="meditation-container">
+  
+  <!-- 3Dキャンバス -->
+  <div id="canvas-container"></div>
+  
+  <!-- オーバーレイUI -->
+  <div id="meditation-overlay">
+    
+    <!-- タイトル -->
+    <div class="meditation-title">
+      <h2>✨ Dream Meditation ✨</h2>
+      <p>音楽と光の瞑想体験</p>
+    </div>
+    
+    <!-- 呼吸ガイド -->
+    <div id="breathing-guide">
+      <div id="breathing-circle"></div>
+      <p id="breathing-text">タップして開始</p>
+    </div>
+    
+    <!-- コントロールパネル -->
+    <div id="control-panel">
+      <button id="play-btn" class="meditation-btn">
+        <span id="play-icon">▶</span>
+        <span id="play-text">瞑想を始める</span>
+      </button>
+      
+      <div id="volume-control">
+        <span>🔊</span>
+        <input type="range" id="volume-slider" min="0" max="100" value="70">
+      </div>
+    </div>
+    
+    <!-- 瞑想タイマー -->
+    <div id="timer-display">
+      <span id="timer-text">00:00</span>
+    </div>
+    
+    <!-- メッセージ -->
+    <div id="meditation-message">
+      <p>深く息を吸って...ゆっくり吐いて...</p>
+    </div>
+    
+  </div>
+</div>
+
+
+

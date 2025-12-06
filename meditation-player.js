@@ -287,7 +287,34 @@
     if (play) play.addEventListener('click', togglePlay);
     
     var vol = document.getElementById('med-volume');
-    if (vol) vol.addEventListener('input', function() { if (audio) audio.volume = this.value / 100; });
+    if (vol) {
+      // 通常のinputイベント
+      vol.addEventListener('input', function() { if (audio) audio.volume = this.value / 100; });
+      
+      // スマホ用タッチイベント対応
+      var isDragging = false;
+      
+      vol.addEventListener('touchstart', function(e) {
+        isDragging = true;
+        e.stopPropagation();
+      }, { passive: true });
+      
+      vol.addEventListener('touchmove', function(e) {
+        if (!isDragging) return;
+        e.stopPropagation();
+        
+        var rect = vol.getBoundingClientRect();
+        var touch = e.touches[0];
+        var percent = (touch.clientX - rect.left) / rect.width;
+        percent = Math.max(0, Math.min(1, percent));
+        vol.value = Math.round(percent * 100);
+        if (audio) audio.volume = percent;
+      }, { passive: true });
+      
+      vol.addEventListener('touchend', function() {
+        isDragging = false;
+      }, { passive: true });
+    }
     
     var container = document.querySelector('.meditation-container');
     if (container) container.addEventListener('click', createRipple);

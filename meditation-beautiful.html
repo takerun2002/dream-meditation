@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>✨ Dream Meditation - 美しい3D瞑想体験</title>
+  
+  <!-- Three.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- MediaPipe Hands -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@200;400;600&display=swap');
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: 'Noto Serif JP', serif;
+      overflow: hidden;
+      background: #050510;
+    }
+    
+    #meditation-container {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 多層背景グラデーション */
+    #background-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      background: 
+        radial-gradient(ellipse at 30% 20%, rgba(139, 69, 180, 0.15) 0%, transparent 40%),
+        radial-gradient(ellipse at 70% 80%, rgba(219, 112, 147, 0.12) 0%, transparent 40%),
+        radial-gradient(ellipse at 50% 50%, rgba(75, 0, 130, 0.2) 0%, transparent 60%),
+        radial-gradient(ellipse at 20% 70%, rgba(30, 144, 255, 0.08) 0%, transparent 35%),
+        radial-gradient(ellipse at 80% 30%, rgba(255, 215, 0, 0.06) 0%, transparent 35%),
+        linear-gradient(135deg, #050510 0%, #0a0520 20%, #150a30 40%, #1a0835 60%, #0f0525 80%, #050510 100%);
+      animation: gradientShift 20s ease-in-out infinite;
+    }
+
+    @keyframes gradientShift {
+      0%, 100% { filter: hue-rotate(0deg) brightness(1); }
+      50% { filter: hue-rotate(15deg) brightness(1.1); }
+    }
+
+    /* オーロラエフェクト */
+    #aurora-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      opacity: 0.4;
+      background: 
+        linear-gradient(180deg, transparent 0%, transparent 30%, rgba(138, 43, 226, 0.1) 50%, rgba(255, 105, 180, 0.05) 70%, transparent 100%);
+      animation: auroraMove 15s ease-in-out infinite;
+    }
+
+    @keyframes auroraMove {
+      0%, 100% { transform: translateY(0) scaleY(1); opacity: 0.3; }
+      50% { transform: translateY(-20px) scaleY(1.2); opacity: 0.5; }
+    }
+
+    /* 星空 */
+    #stars-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 200%;
+      height: 200%;
+      z-index: 2;
+      background-image: 
+        radial-gradient(1px 1px at 50px 80px, #fff, transparent),
+        radial-gradient(1px 1px at 100px 150px, rgba(255,255,255,0.9), transparent),
+        radial-gradient(1.5px 1.5px at 180px 60px, #fff, transparent),
+        radial-gradient(1px 1px at 250px 200px, rgba(255,255,255,0.8), transparent),
+        radial-gradient(2px 2px at 320px 120px, rgba(255,200,255,0.9), transparent),
+        radial-gradient(1px 1px at 400px 180px, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 480px 90px, rgba(255,255,255,0.7), transparent),
+        radial-gradient(1px 1px at 550px 250px, #fff, transparent),
+        radial-gradient(1px 1px at 30px 220px, rgba(255,255,255,0.8), transparent),
+        radial-gradient(2px 2px at 620px 50px, rgba(200,200,255,0.9), transparent);
+      background-size: 700px 300px;
+      animation: starsFloat 100s linear infinite, twinkle 4s ease-in-out infinite;
+    }
+
+    @keyframes starsFloat {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(-350px, -150px); }
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+
+    #canvas-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    /* カメラプレビュー */
+    #camera-container {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      width: 180px;
+      height: 135px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 215, 0, 0.4);
+      box-shadow: 
+        0 0 30px rgba(186, 85, 211, 0.4),
+        inset 0 0 20px rgba(0, 0, 0, 0.5);
+      z-index: 20;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      backdrop-filter: blur(5px);
+    }
+
+    #camera-container.active {
+      display: block;
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    #webcam {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    #hand-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      transform: scaleX(-1);
+    }
+
+    /* ジェスチャー表示 */
+    #gesture-display {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: linear-gradient(135deg, rgba(30, 0, 50, 0.8), rgba(50, 0, 80, 0.6));
+      color: #fff;
+      padding: 15px 25px;
+      border-radius: 30px;
+      font-size: 16px;
+      z-index: 20;
+      border: 1px solid rgba(255, 215, 0, 0.3);
+      backdrop-filter: blur(15px);
+      display: none;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    #gesture-display.active {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: fadeIn 0.5s ease;
+    }
+
+    #gesture-icon {
+      font-size: 28px;
+      filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.5));
+    }
+
+    #gesture-text {
+      letter-spacing: 0.15em;
+      font-weight: 400;
+    }
+
+    #meditation-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 50px 20px;
+      pointer-events: none;
+    }
+
+    #meditation-overlay > * {
+      pointer-events: auto;
+    }
+
+    .meditation-title {
+      text-align: center;
+      color: #fff;
+    }
+
+    .meditation-title h2 {
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 200;
+      letter-spacing: 0.4em;
+      margin: 0 0 15px 0;
+      background: linear-gradient(90deg, #e8d5f0 0%, #ffd4e5 30%, #fff 50%, #ffe4b5 70%, #e8d5f0 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      filter: drop-shadow(0 0 30px rgba(255, 182, 193, 0.5));
+    }
+
+    .meditation-title p {
+      font-size: clamp(12px, 2.5vw, 16px);
+      color: rgba(255, 255, 255, 0.6);
+      margin: 0;
+      letter-spacing: 0.3em;
+      font-weight: 200;
+    }
+
+    #breathing-guide {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 25px;
+    }
+
+    #breathing-circle {
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: 
+        radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.2) 0%, transparent 30%),
+        radial-gradient(circle, rgba(186, 85, 211, 0.4) 0%, rgba(138, 43, 226, 0.2) 40%, transparent 70%);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 
+        0 0 60px rgba(186, 85, 211, 0.4),
+        0 0 120px rgba(138, 43, 226, 0.2),
+        inset 0 0 60px rgba(255, 255, 255, 0.05);
+      animation: breathe 8s ease-in-out infinite;
+      cursor: pointer;
+      transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    #breathing-circle.expand {
+      transform: scale(1.6);
+      box-shadow: 
+        0 0 100px rgba(255, 215, 0, 0.6),
+        0 0 200px rgba(186, 85, 211, 0.4),
+        inset 0 0 80px rgba(255, 215, 0, 0.1);
+    }
+
+    #breathing-circle.contract {
+      transform: scale(0.4);
+      box-shadow: 
+        0 0 30px rgba(186, 85, 211, 0.8),
+        inset 0 0 40px rgba(138, 43, 226, 0.3);
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); opacity: 0.8; }
+      50% { transform: scale(1.15); opacity: 1; }
+    }
+
+    #breathing-text {
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 15px;
+      letter-spacing: 0.2em;
+      margin: 0;
+      text-align: center;
+      font-weight: 200;
+    }
+
+    #control-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    #track-selector {
+      padding: 14px 25px;
+      background: linear-gradient(135deg, rgba(30, 0, 50, 0.7), rgba(50, 0, 80, 0.5));
+      border: 1px solid rgba(255, 215, 0, 0.4);
+      border-radius: 30px;
+      color: #fff;
+      font-size: 14px;
+      font-family: 'Noto Serif JP', serif;
+      cursor: pointer;
+      backdrop-filter: blur(15px);
+      min-width: 280px;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23ffd700' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 18px center;
+      padding-right: 45px;
+      box-shadow: 0 5px 30px rgba(0, 0, 0, 0.3);
+      transition: all 0.3s ease;
+    }
+
+    #track-selector:hover, #track-selector:focus {
+      border-color: rgba(255, 215, 0, 0.7);
+      box-shadow: 0 5px 40px rgba(255, 215, 0, 0.15);
+      outline: none;
+    }
+
+    #track-selector option {
+      background: #1a0835;
+      color: #fff;
+      padding: 12px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .meditation-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 32px;
+      background: linear-gradient(135deg, rgba(186, 85, 211, 0.3) 0%, rgba(138, 43, 226, 0.3) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 50px;
+      color: #fff;
+      font-size: 14px;
+      font-family: 'Noto Serif JP', serif;
+      letter-spacing: 0.15em;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      backdrop-filter: blur(15px);
+      box-shadow: 0 5px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .meditation-btn:hover {
+      background: linear-gradient(135deg, rgba(186, 85, 211, 0.5) 0%, rgba(138, 43, 226, 0.5) 100%);
+      transform: translateY(-3px);
+      box-shadow: 0 15px 40px rgba(186, 85, 211, 0.3);
+    }
+
+    .meditation-btn.active {
+      background: linear-gradient(135deg, rgba(255, 215, 0, 0.3) 0%, rgba(255, 165, 0, 0.3) 100%);
+      border-color: rgba(255, 215, 0, 0.4);
+    }
+
+    .meditation-btn.playing {
+      background: linear-gradient(135deg, rgba(255, 105, 180, 0.3) 0%, rgba(186, 85, 211, 0.3) 100%);
+      animation: gentlePulse 2s ease-in-out infinite;
+    }
+
+    @keyframes gentlePulse {
+      0%, 100% { box-shadow: 0 5px 30px rgba(255, 105, 180, 0.3); }
+      50% { box-shadow: 0 5px 50px rgba(255, 105, 180, 0.5); }
+    }
+
+    #volume-control {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    #volume-slider {
+      -webkit-appearance: none;
+      width: 130px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 3px;
+    }
+
+    #volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      background: linear-gradient(135deg, #e8d5f0, #ffd4e5);
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 0 15px rgba(255, 182, 193, 0.5);
+    }
+
+    #timer-display {
+      position: absolute;
+      top: 25px;
+      right: 25px;
+      color: rgba(255, 255, 255, 0.5);
+      font-family: 'SF Mono', 'Consolas', monospace;
+      font-size: 16px;
+      letter-spacing: 0.15em;
+      z-index: 15;
+    }
+
+    #meditation-message {
+      text-align: center;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 15px;
+      letter-spacing: 0.15em;
+      opacity: 0;
+      transition: opacity 1.5s ease;
+      font-weight: 200;
+      max-width: 400px;
+    }
+
+    #meditation-message.visible {
+      opacity: 1;
+    }
+
+    /* ジェスチャーガイド */
+    #gesture-guide {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, rgba(30, 0, 50, 0.8), rgba(50, 0, 80, 0.6));
+      padding: 18px 22px;
+      border-radius: 20px;
+      color: #fff;
+      font-size: 12px;
+      z-index: 20;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: none;
+      backdrop-filter: blur(15px);
+    }
+
+    #gesture-guide.active {
+      display: block;
+      animation: fadeIn 0.5s ease;
+    }
+
+    #gesture-guide h4 {
+      margin: 0 0 12px 0;
+      color: rgba(255, 215, 0, 0.9);
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.1em;
+    }
+
+    #gesture-guide ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    #gesture-guide li {
+      margin: 8px 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    #gesture-guide .gesture-emoji {
+      font-size: 18px;
+    }
+
+    .ripple {
+      position: absolute;
+      border: 1px solid rgba(255, 182, 193, 0.5);
+      border-radius: 50%;
+      animation: ripple-expand 2s ease-out forwards;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    @keyframes ripple-expand {
+      0% { width: 0; height: 0; opacity: 1; }
+      100% { width: 400px; height: 400px; margin-left: -200px; margin-top: -200px; opacity: 0; }
+    }
+
+    #audio-visualizer {
+      position: absolute;
+      bottom: 200px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 4px;
+      align-items: flex-end;
+      height: 70px;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+      z-index: 15;
+    }
+
+    #audio-visualizer.visible {
+      opacity: 1;
+    }
+
+    .visualizer-bar {
+      width: 3px;
+      background: linear-gradient(to top, rgba(186, 85, 211, 0.8), rgba(255, 105, 180, 0.6), rgba(255, 215, 0, 0.4));
+      border-radius: 3px;
+      transition: height 0.05s ease;
+    }
+
+    @media (max-width: 768px) {
+      #camera-container { width: 140px; height: 105px; }
+      #gesture-guide { display: none !important; }
+      .meditation-btn { padding: 14px 24px; font-size: 12px; }
+      #breathing-circle { width: 140px; height: 140px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="meditation-container">
+  <div id="background-layer"></div>
+  <div id="aurora-layer"></div>
+  <div id="stars-layer"></div>
+  
+  <div id="canvas-container"></div>
+  
+  <div id="camera-container">
+    <video id="webcam" playsinline></video>
+    <canvas id="hand-canvas"></canvas>
+  </div>
+  
+  <div id="gesture-display">
+    <span id="gesture-icon">✋</span>
+    <span id="gesture-text">手を認識中...</span>
+  </div>
+  
+  <div id="gesture-guide">
+    <h4>✋ ジェスチャー操作</h4>
+    <ul>
+      <li><span class="gesture-emoji">✋</span> パー → エネルギー拡大</li>
+      <li><span class="gesture-emoji">✊</span> グー → エネルギー集中</li>
+      <li><span class="gesture-emoji">👆</span> 人差し指 → 操作</li>
+      <li><span class="gesture-emoji">✌️</span> ピース → 波紋</li>
+    </ul>
+  </div>
+  
+  <div id="meditation-overlay">
+    <div class="meditation-title">
+      <h2>✨ Dream Meditation ✨</h2>
+      <p>音楽と光の瞑想体験</p>
+    </div>
+    
+    <div id="breathing-guide">
+      <div id="breathing-circle"></div>
+      <p id="breathing-text">手をかざしてエネルギーを感じて</p>
+    </div>
+    
+    <div id="audio-visualizer"></div>
+    
+    <div id="control-panel">
+      <select id="track-selector">
+        <option value="">🎵 瞑想音楽を選択...</option>
+        <option value="https://utage-system.com/audio/oNmqT8JFnF1y">🌸 和の夢瞑想</option>
+        <option value="https://utage-system.com/audio/6rz5NtwZq5UK">🌅 夜明けの夢瞑想</option>
+        <option value="https://utage-system.com/audio/Qm0I7xxQ8UwF">🔥 夢を追う不死鳥</option>
+        <option value="https://utage-system.com/audio/cOVpeODfRwAt">🕊️ 飛べない鳥の夢を見た</option>
+      </select>
+      
+      <div class="btn-row">
+        <button id="play-btn" class="meditation-btn">
+          <span id="play-icon">▶</span>
+          <span id="play-text">瞑想を始める</span>
+        </button>
+        <button id="camera-btn" class="meditation-btn">
+          <span>📷</span>
+          <span>カメラON</span>
+        </button>
+      </div>
+      
+      <div id="volume-control">
+        <span>🔊</span>
+        <input type="range" id="volume-slider" min="0" max="100" value="70">
+      </div>
+    </div>
+    
+    <div id="timer-display">
+      <span id="timer-text">00:00</span>
+    </div>
+    
+    <div id="meditation-message">
+      <p>深く息を吸って...ゆっくり吐いて...</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ========================================
+  // 設定
+  // ========================================
+  
+  const PARTICLE_COUNT = 600;
+  const PARTICLE_SPREAD = 50;
+  
+  const MEDITATION_MESSAGES = [
+    '深く息を吸って...ゆっくり吐いて...',
+    '手のひらでエネルギーを感じて...',
+    'あなたの夢が光となって広がっていく...',
+    '宇宙のエネルギーがあなたを包んでいます...',
+    '心の中の願いを感じてください...',
+    '手を開いてエネルギーを受け取って...',
+    'あなたは愛され、守られています...',
+    '夢との約束を思い出して...',
+    'ご先祖様があなたを見守っています...',
+    '引き寄せのエネルギーが高まっていく...'
+  ];
+
+  // ========================================
+  // グローバル変数
+  // ========================================
+  
+  let scene, camera, renderer, particles, particleMaterial;
+  let audioContext, analyser, audioSource, audioData;
+  let audioElement;
+  let isPlaying = false;
+  let animationId;
+  let startTime = 0;
+  let messageIndex = 0;
+  let messageInterval;
+  
+  let hands, cameraInstance;
+  let isCameraOn = false;
+  let currentGesture = null;
+  let handPosition = { x: 0.5, y: 0.5 };
+  let gestureIntensity = 1;
+  
+  // 中央のオーブ
+  let centerOrb, orbGlow, orbRings = [];
+  
+  // ========================================
+  // パーティクルテクスチャ生成（丸い柔らかなドット）
+  // ========================================
+  
+  function createParticleTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    
+    // 放射状グラデーション（柔らかな丸）
+    const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    gradient.addColorStop(0.2, 'rgba(255, 255, 255, 0.8)');
+    gradient.addColorStop(0.5, 'rgba(255, 200, 255, 0.4)');
+    gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 64, 64);
+    
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.needsUpdate = true;
+    return texture;
+  }
+  
+  // ========================================
+  // 初期化
+  // ========================================
+  
+  function init() {
+    if (typeof THREE === 'undefined') {
+      setTimeout(init, 100);
+      return;
+    }
+    
+    initThreeJS();
+    initAudioVisualizer();
+    initAudio();
+    initEventListeners();
+    animate();
+  }
+  
+  // ========================================
+  // Three.js 初期化
+  // ========================================
+  
+  function initThreeJS() {
+    const container = document.getElementById('canvas-container');
+    if (!container) return;
+    
+    scene = new THREE.Scene();
+    
+    camera = new THREE.PerspectiveCamera(
+      75,
+      container.clientWidth / container.clientHeight,
+      0.1,
+      1000
+    );
+    camera.position.z = 60;
+    
+    renderer = new THREE.WebGLRenderer({ 
+      antialias: true, 
+      alpha: true 
+    });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x000000, 0);
+    container.appendChild(renderer.domElement);
+    
+    createParticles();
+    createCenterOrb();
+    createOrbRings();
+    
+    window.addEventListener('resize', onWindowResize);
+  }
+  
+  // ========================================
+  // 中央のオーブ作成
+  // ========================================
+  
+  function createCenterOrb() {
+    // メインオーブ
+    const orbGeometry = new THREE.SphereGeometry(6, 64, 64);
+    const orbMaterial = new THREE.MeshBasicMaterial({
+      color: 0xBA55D3,
+      transparent: true,
+      opacity: 0.5
+    });
+    centerOrb = new THREE.Mesh(orbGeometry, orbMaterial);
+    scene.add(centerOrb);
+    
+    // グロー効果
+    const glowGeometry = new THREE.SphereGeometry(10, 64, 64);
+    const glowMaterial = new THREE.MeshBasicMaterial({
+      color: 0xFF69B4,
+      transparent: true,
+      opacity: 0.15,
+      side: THREE.BackSide
+    });
+    orbGlow = new THREE.Mesh(glowGeometry, glowMaterial);
+    scene.add(orbGlow);
+  }
+  
+  // ========================================
+  // オーブのリング作成
+  // ========================================
+  
+  function createOrbRings() {
+    const ringColors = [0xBA55D3, 0xFF69B4, 0xFFD700];
+    
+    for (let i = 0; i < 3; i++) {
+      const geometry = new THREE.RingGeometry(12 + i * 4, 12.5 + i * 4, 64);
+      const material = new THREE.MeshBasicMaterial({
+        color: ringColors[i],
+        transparent: true,
+        opacity: 0.2 - i * 0.05,
+        side: THREE.DoubleSide
+      });
+      const ring = new THREE.Mesh(geometry, material);
+      ring.rotation.x = Math.PI / 2 + (i * 0.3);
+      ring.rotation.y = i * 0.5;
+      scene.add(ring);
+      orbRings.push(ring);
+    }
+  }
+  
+  // ========================================
+  // パーティクル作成（柔らかな光の粒）
+  // ========================================
+  
+  function createParticles() {
+    const geometry = new THREE.BufferGeometry();
+    const positions = new Float32Array(PARTICLE_COUNT * 3);
+    const colors = new Float32Array(PARTICLE_COUNT * 3);
+    const sizes = new Float32Array(PARTICLE_COUNT);
+    const velocities = new Float32Array(PARTICLE_COUNT * 3);
+    
+    const colorPalette = [
+      new THREE.Color(0xE8D5F0), // ラベンダー
+      new THREE.Color(0xFFD4E5), // ピンク
+      new THREE.Color(0xFFE4B5), // モカ
+      new THREE.Color(0xE0E7FF), // ペリウィンクル
+      new THREE.Color(0xFFF0F5), // ラベンダーブラッシュ
+      new THREE.Color(0xF0E6FF), // 薄紫
+      new THREE.Color(0xFFE4E1), // ミスティローズ
+      new THREE.Color(0xFFFACD)  // レモンシフォン
+    ];
+    
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      
+      // 球状に配置
+      const radius = 10 + Math.random() * PARTICLE_SPREAD;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      
+      positions[i3] = radius * Math.sin(phi) * Math.cos(theta);
+      positions[i3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+      positions[i3 + 2] = radius * Math.cos(phi);
+      
+      // パステルカラー
+      const color = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+      colors[i3] = color.r;
+      colors[i3 + 1] = color.g;
+      colors[i3 + 2] = color.b;
+      
+      sizes[i] = 2 + Math.random() * 4;
+      
+      velocities[i3] = (Math.random() - 0.5) * 0.01;
+      velocities[i3 + 1] = (Math.random() - 0.5) * 0.01;
+      velocities[i3 + 2] = (Math.random() - 0.5) * 0.01;
+    }
+    
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+    geometry.userData.velocities = velocities;
+    
+    // 丸いテクスチャを適用
+    const texture = createParticleTexture();
+    
+    particleMaterial = new THREE.PointsMaterial({
+      size: 3,
+      map: texture,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      sizeAttenuation: true,
+      depthWrite: false
+    });
+    
+    particles = new THREE.Points(geometry, particleMaterial);
+    scene.add(particles);
+  }
+  
+  // ========================================
+  // 音声ビジュアライザー初期化
+  // ========================================
+  
+  function initAudioVisualizer() {
+    const visualizer = document.getElementById('audio-visualizer');
+    if (!visualizer) return;
+    
+    for (let i = 0; i < 40; i++) {
+      const bar = document.createElement('div');
+      bar.className = 'visualizer-bar';
+      bar.style.height = '4px';
+      visualizer.appendChild(bar);
+    }
+  }
+  
+  // ========================================
+  // MediaPipe Hands 初期化
+  // ========================================
+  
+  async function initHandTracking() {
+    const videoElement = document.getElementById('webcam');
+    const canvasElement = document.getElementById('hand-canvas');
+    const canvasCtx = canvasElement.getContext('2d');
+    
+    hands = new Hands({
+      locateFile: (file) => {
+        return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+      }
+    });
+    
+    hands.setOptions({
+      maxNumHands: 2,
+      modelComplexity: 1,
+      minDetectionConfidence: 0.7,
+      minTrackingConfidence: 0.5
+    });
+    
+    hands.onResults((results) => {
+      canvasCtx.save();
+      canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+      
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        for (const landmarks of results.multiHandLandmarks) {
+          drawConnectors(canvasCtx, landmarks, HAND_CONNECTIONS, {
+            color: 'rgba(186, 85, 211, 0.6)',
+            lineWidth: 2
+          });
+          drawLandmarks(canvasCtx, landmarks, {
+            color: 'rgba(255, 105, 180, 0.8)',
+            lineWidth: 1,
+            radius: 3
+          });
+          
+          const gesture = detectGesture(landmarks);
+          updateGestureUI(gesture);
+          applyGestureEffect(gesture, landmarks);
+        }
+      } else {
+        updateGestureUI(null);
+      }
+      
+      canvasCtx.restore();
+    });
+    
+    cameraInstance = new Camera(videoElement, {
+      onFrame: async () => {
+        await hands.send({ image: videoElement });
+      },
+      width: 320,
+      height: 240
+    });
+    
+    await cameraInstance.start();
+    
+    document.getElementById('camera-container').classList.add('active');
+    document.getElementById('gesture-display').classList.add('active');
+    document.getElementById('gesture-guide').classList.add('active');
+    document.getElementById('camera-btn').classList.add('active');
+    document.getElementById('camera-btn').querySelector('span:last-child').textContent = 'カメラOFF';
+  }
+  
+  // ========================================
+  // ジェスチャー認識
+  // ========================================
+  
+  function detectGesture(landmarks) {
+    const fingerTips = [4, 8, 12, 16, 20];
+    const fingerPips = [3, 6, 10, 14, 18];
+    
+    const fingersUp = [];
+    fingersUp.push(landmarks[4].x < landmarks[3].x);
+    
+    for (let i = 1; i < 5; i++) {
+      fingersUp.push(landmarks[fingerTips[i]].y < landmarks[fingerPips[i]].y);
+    }
+    
+    const totalFingersUp = fingersUp.filter(f => f).length;
+    
+    handPosition = {
+      x: landmarks[9].x,
+      y: landmarks[9].y
+    };
+    
+    if (totalFingersUp >= 4) return 'open';
+    if (totalFingersUp === 0) return 'fist';
+    if (fingersUp[1] && !fingersUp[2] && !fingersUp[3] && !fingersUp[4]) return 'point';
+    if (fingersUp[1] && fingersUp[2] && !fingersUp[3] && !fingersUp[4]) return 'peace';
+    
+    return 'unknown';
+  }
+  
+  // ========================================
+  // ジェスチャーUI更新
+  // ========================================
+  
+  function updateGestureUI(gesture) {
+    const display = document.getElementById('gesture-display');
+    const icon = document.getElementById('gesture-icon');
+    const text = document.getElementById('gesture-text');
+    const circle = document.getElementById('breathing-circle');
+    
+    currentGesture = gesture;
+    
+    if (!gesture) {
+      icon.textContent = '👋';
+      text.textContent = '手を映してください';
+      circle.classList.remove('expand', 'contract');
+      gestureIntensity = 1;
+      return;
+    }
+    
+    switch (gesture) {
+      case 'open':
+        icon.textContent = '✋';
+        text.textContent = 'エネルギー拡大！';
+        circle.classList.add('expand');
+        circle.classList.remove('contract');
+        gestureIntensity = 1.8;
+        break;
+      case 'fist':
+        icon.textContent = '✊';
+        text.textContent = 'エネルギー集中！';
+        circle.classList.add('contract');
+        circle.classList.remove('expand');
+        gestureIntensity = 0.3;
+        break;
+      case 'point':
+        icon.textContent = '👆';
+        text.textContent = 'パーティクル操作';
+        circle.classList.remove('expand', 'contract');
+        gestureIntensity = 1;
+        break;
+      case 'peace':
+        icon.textContent = '✌️';
+        text.textContent = '波紋エフェクト！';
+        createRippleAtCenter();
+        circle.classList.remove('expand', 'contract');
+        gestureIntensity = 1;
+        break;
+      default:
+        icon.textContent = '🤚';
+        text.textContent = '手を認識中...';
+        circle.classList.remove('expand', 'contract');
+        gestureIntensity = 1;
+    }
+  }
+  
+  // ========================================
+  // ジェスチャーエフェクト適用
+  // ========================================
+  
+  function applyGestureEffect(gesture, landmarks) {
+    if (!particles || !gesture) return;
+    
+    const positions = particles.geometry.attributes.position.array;
+    const velocities = particles.geometry.userData.velocities;
+    
+    const handX = (handPosition.x - 0.5) * 100;
+    const handY = (0.5 - handPosition.y) * 100;
+    
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      const x = positions[i3];
+      const y = positions[i3 + 1];
+      const z = positions[i3 + 2];
+      const dist = Math.sqrt(x*x + y*y + z*z) || 1;
+      
+      switch (gesture) {
+        case 'open':
+          velocities[i3] += (x / dist) * 0.04;
+          velocities[i3 + 1] += (y / dist) * 0.04;
+          velocities[i3 + 2] += (z / dist) * 0.04;
+          break;
+        case 'fist':
+          velocities[i3] -= (x / dist) * 0.025;
+          velocities[i3 + 1] -= (y / dist) * 0.025;
+          velocities[i3 + 2] -= (z / dist) * 0.025;
+          break;
+        case 'point':
+          const toHandX = handX - x;
+          const toHandY = handY - y;
+          velocities[i3] += toHandX * 0.0008;
+          velocities[i3 + 1] += toHandY * 0.0008;
+          break;
+      }
+    }
+    
+    if (centerOrb) {
+      const targetScale = gesture === 'open' ? 1.5 : gesture === 'fist' ? 0.5 : 1;
+      centerOrb.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.08);
+      orbGlow.scale.lerp(new THREE.Vector3(targetScale * 1.3, targetScale * 1.3, targetScale * 1.3), 0.08);
+    }
+  }
+  
+  // ========================================
+  // 波紋（中央）
+  // ========================================
+  
+  function createRippleAtCenter() {
+    const container = document.getElementById('meditation-container');
+    if (!container) return;
+    
+    const ripple = document.createElement('div');
+    ripple.className = 'ripple';
+    ripple.style.left = '50%';
+    ripple.style.top = '50%';
+    container.appendChild(ripple);
+    
+    setTimeout(() => ripple.remove(), 2000);
+    pulseParticles();
+  }
+  
+  // ========================================
+  // オーディオ初期化
+  // ========================================
+  
+  function initAudio() {
+    audioElement = new Audio();
+    audioElement.crossOrigin = 'anonymous';
+    audioElement.loop = true;
+    
+    const volumeSlider = document.getElementById('volume-slider');
+    if (volumeSlider) {
+      audioElement.volume = volumeSlider.value / 100;
+    }
+  }
+  
+  function setupAudioContext() {
+    if (audioContext) return;
+    
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioContext.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.85;
+    
+    audioSource = audioContext.createMediaElementSource(audioElement);
+    audioSource.connect(analyser);
+    analyser.connect(audioContext.destination);
+    
+    audioData = new Uint8Array(analyser.frequencyBinCount);
+  }
+  
+  // ========================================
+  // イベントリスナー
+  // ========================================
+  
+  function initEventListeners() {
+    const trackSelector = document.getElementById('track-selector');
+    if (trackSelector) {
+      trackSelector.addEventListener('change', function() {
+        if (this.value) loadTrack(this.value);
+      });
+    }
+    
+    const playBtn = document.getElementById('play-btn');
+    if (playBtn) {
+      playBtn.addEventListener('click', togglePlay);
+    }
+    
+    const cameraBtn = document.getElementById('camera-btn');
+    if (cameraBtn) {
+      cameraBtn.addEventListener('click', toggleCamera);
+    }
+    
+    const breathingCircle = document.getElementById('breathing-circle');
+    if (breathingCircle) {
+      breathingCircle.addEventListener('click', togglePlay);
+    }
+    
+    const volumeSlider = document.getElementById('volume-slider');
+    if (volumeSlider) {
+      volumeSlider.addEventListener('input', function() {
+        if (audioElement) audioElement.volume = this.value / 100;
+      });
+    }
+    
+    const container = document.getElementById('meditation-container');
+    if (container) {
+      container.addEventListener('click', createRippleEffect);
+    }
+  }
+  
+  // ========================================
+  // カメラトグル
+  // ========================================
+  
+  async function toggleCamera() {
+    if (isCameraOn) {
+      if (cameraInstance) cameraInstance.stop();
+      document.getElementById('camera-container').classList.remove('active');
+      document.getElementById('gesture-display').classList.remove('active');
+      document.getElementById('gesture-guide').classList.remove('active');
+      document.getElementById('camera-btn').classList.remove('active');
+      document.getElementById('camera-btn').querySelector('span:last-child').textContent = 'カメラON';
+      isCameraOn = false;
+      currentGesture = null;
+      gestureIntensity = 1;
+    } else {
+      try {
+        await initHandTracking();
+        isCameraOn = true;
+      } catch (err) {
+        console.error('Camera error:', err);
+        alert('カメラを起動できませんでした。カメラの許可を確認してください。');
+      }
+    }
+  }
+  
+  // ========================================
+  // トラック読み込み
+  // ========================================
+  
+  function loadTrack(url) {
+    if (isPlaying) stopMeditation();
+    audioElement.src = url;
+    audioElement.load();
+    document.getElementById('breathing-text').textContent = 'タップして開始';
+  }
+  
+  // ========================================
+  // 再生/停止
+  // ========================================
+  
+  function togglePlay() {
+    const trackSelector = document.getElementById('track-selector');
+    if (!trackSelector || !trackSelector.value) {
+      alert('🎵 まず瞑想音楽を選択してください');
+      return;
+    }
+    isPlaying ? stopMeditation() : startMeditation();
+  }
+  
+  function startMeditation() {
+    setupAudioContext();
+    if (audioContext && audioContext.state === 'suspended') {
+      audioContext.resume();
+    }
+    
+    audioElement.play().then(() => {
+      isPlaying = true;
+      startTime = Date.now();
+      updateUI(true);
+      startMessageRotation();
+    }).catch(err => {
+      console.log('Audio play failed:', err);
+      isPlaying = true;
+      startTime = Date.now();
+      updateUI(true);
+      startMessageRotation();
+    });
+  }
+  
+  function stopMeditation() {
+    audioElement.pause();
+    isPlaying = false;
+    updateUI(false);
+    stopMessageRotation();
+  }
+  
+  // ========================================
+  // UI更新
+  // ========================================
+  
+  function updateUI(playing) {
+    const playIcon = document.getElementById('play-icon');
+    const playText = document.getElementById('play-text');
+    const playBtn = document.getElementById('play-btn');
+    const breathingText = document.getElementById('breathing-text');
+    const messageEl = document.getElementById('meditation-message');
+    const visualizer = document.getElementById('audio-visualizer');
+    
+    if (playIcon) playIcon.textContent = playing ? '⏸' : '▶';
+    if (playText) playText.textContent = playing ? '瞑想を止める' : '瞑想を始める';
+    if (playBtn) playBtn.classList.toggle('playing', playing);
+    if (breathingText) breathingText.textContent = playing ? '手をかざしてエネルギーを感じて' : 'タップして開始';
+    if (messageEl) messageEl.classList.toggle('visible', playing);
+    if (visualizer) visualizer.classList.toggle('visible', playing);
+  }
+  
+  // ========================================
+  // メッセージローテーション
+  // ========================================
+  
+  function startMessageRotation() {
+    updateMessage();
+    messageInterval = setInterval(updateMessage, 10000);
+  }
+  
+  function stopMessageRotation() {
+    if (messageInterval) clearInterval(messageInterval);
+  }
+  
+  function updateMessage() {
+    const messageEl = document.getElementById('meditation-message');
+    if (messageEl) {
+      const p = messageEl.querySelector('p');
+      if (p) {
+        messageIndex = (messageIndex + 1) % MEDITATION_MESSAGES.length;
+        p.style.opacity = 0;
+        setTimeout(() => {
+          p.textContent = MEDITATION_MESSAGES[messageIndex];
+          p.style.opacity = 1;
+        }, 500);
+      }
+    }
+  }
+  
+  // ========================================
+  // タイマー更新
+  // ========================================
+  
+  function updateTimer() {
+    if (!isPlaying) return;
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+    const seconds = (elapsed % 60).toString().padStart(2, '0');
+    const timerEl = document.getElementById('timer-text');
+    if (timerEl) timerEl.textContent = `${minutes}:${seconds}`;
+  }
+  
+  // ========================================
+  // 音声ビジュアライザー更新
+  // ========================================
+  
+  function updateAudioVisualizer() {
+    if (!isPlaying || !analyser || !audioData) return;
+    const bars = document.querySelectorAll('.visualizer-bar');
+    if (!bars.length) return;
+    analyser.getByteFrequencyData(audioData);
+    const step = Math.floor(audioData.length / bars.length);
+    bars.forEach((bar, i) => {
+      const value = audioData[i * step];
+      bar.style.height = Math.max(4, (value / 255) * 70) + 'px';
+    });
+  }
+  
+  // ========================================
+  // 波紋エフェクト
+  // ========================================
+  
+  function createRippleEffect(e) {
+    if (e.target.closest('#control-panel') || e.target.closest('#breathing-guide') || 
+        e.target.closest('#camera-container') || e.target.closest('#gesture-guide')) return;
+    
+    const container = document.getElementById('meditation-container');
+    const ripple = document.createElement('div');
+    ripple.className = 'ripple';
+    ripple.style.left = e.clientX + 'px';
+    ripple.style.top = e.clientY + 'px';
+    container.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 2000);
+    pulseParticles();
+  }
+  
+  function pulseParticles() {
+    if (!particles) return;
+    const positions = particles.geometry.attributes.position.array;
+    const velocities = particles.geometry.userData.velocities;
+    
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      const x = positions[i3];
+      const y = positions[i3 + 1];
+      const z = positions[i3 + 2];
+      const dist = Math.sqrt(x*x + y*y + z*z) || 1;
+      velocities[i3] += (x / dist) * 0.12;
+      velocities[i3 + 1] += (y / dist) * 0.12;
+      velocities[i3 + 2] += (z / dist) * 0.12;
+    }
+  }
+  
+  // ========================================
+  // アニメーションループ
+  // ========================================
+  
+  function animate() {
+    animationId = requestAnimationFrame(animate);
+    
+    let audioIntensity = 0;
+    let bassIntensity = 0;
+    
+    if (isPlaying && analyser && audioData) {
+      analyser.getByteFrequencyData(audioData);
+      audioIntensity = audioData.reduce((a, b) => a + b, 0) / audioData.length / 255;
+      const bassRange = audioData.slice(0, 10);
+      bassIntensity = bassRange.reduce((a, b) => a + b, 0) / bassRange.length / 255;
+      updateAudioVisualizer();
+    } else if (isPlaying) {
+      const t = Date.now() * 0.001;
+      audioIntensity = 0.3 + Math.sin(t) * 0.2;
+      bassIntensity = 0.3 + Math.sin(t * 0.5) * 0.2;
+    }
+    
+    const effectiveIntensity = audioIntensity * gestureIntensity;
+    
+    updateParticles(effectiveIntensity, bassIntensity);
+    updateCenterOrb(effectiveIntensity);
+    updateRings(effectiveIntensity);
+    
+    // カメラ回転
+    if (camera) {
+      const time = Date.now() * 0.00008;
+      camera.position.x = Math.sin(time) * 12;
+      camera.position.y = Math.cos(time * 0.7) * 6;
+      camera.lookAt(0, 0, 0);
+    }
+    
+    updateTimer();
+    
+    if (renderer && scene && camera) {
+      renderer.render(scene, camera);
+    }
+  }
+  
+  // ========================================
+  // 中央オーブ更新
+  // ========================================
+  
+  function updateCenterOrb(intensity) {
+    if (!centerOrb) return;
+    
+    const time = Date.now() * 0.001;
+    centerOrb.material.opacity = 0.3 + intensity * 0.4;
+    orbGlow.material.opacity = 0.1 + intensity * 0.15;
+    
+    const hue = (time * 0.03) % 1;
+    centerOrb.material.color.setHSL(hue * 0.15 + 0.8, 0.6, 0.5 + intensity * 0.2);
+    orbGlow.material.color.setHSL(hue * 0.15 + 0.85, 0.5, 0.5);
+  }
+  
+  // ========================================
+  // リング更新
+  // ========================================
+  
+  function updateRings(intensity) {
+    const time = Date.now() * 0.001;
+    
+    orbRings.forEach((ring, i) => {
+      ring.rotation.z += 0.002 * (i + 1) * (1 + intensity);
+      ring.rotation.x = Math.PI / 2 + Math.sin(time * 0.5 + i) * 0.3;
+      ring.material.opacity = (0.15 - i * 0.04) * (1 + intensity);
+    });
+  }
+  
+  // ========================================
+  // パーティクル更新
+  // ========================================
+  
+  function updateParticles(intensity, bass) {
+    if (!particles) return;
+    
+    const positions = particles.geometry.attributes.position.array;
+    const velocities = particles.geometry.userData.velocities;
+    const time = Date.now() * 0.001;
+    
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      let x = positions[i3];
+      let y = positions[i3 + 1];
+      let z = positions[i3 + 2];
+      
+      const audioBoost = isPlaying ? (1 + intensity * 1.5) : 1;
+      
+      velocities[i3] += (Math.sin(time + i * 0.1) * 0.003 + (Math.random() - 0.5) * 0.005) * audioBoost;
+      velocities[i3 + 1] += (Math.cos(time + i * 0.1) * 0.003 + (Math.random() - 0.5) * 0.005) * audioBoost;
+      velocities[i3 + 2] += Math.sin(time * 0.5 + i * 0.05) * 0.003 * audioBoost;
+      
+      if (bass > 0.5) {
+        const dist = Math.sqrt(x*x + y*y + z*z) || 1;
+        velocities[i3] += (x / dist) * bass * 0.015;
+        velocities[i3 + 1] += (y / dist) * bass * 0.015;
+        velocities[i3 + 2] += (z / dist) * bass * 0.015;
+      }
+      
+      velocities[i3] *= 0.98;
+      velocities[i3 + 1] *= 0.98;
+      velocities[i3 + 2] *= 0.98;
+      
+      x += velocities[i3];
+      y += velocities[i3 + 1];
+      z += velocities[i3 + 2];
+      
+      const maxDist = PARTICLE_SPREAD * (1 + intensity * gestureIntensity * 0.5);
+      const dist = Math.sqrt(x*x + y*y + z*z);
+      if (dist > maxDist) {
+        const scale = maxDist / dist;
+        x *= scale;
+        y *= scale;
+        z *= scale;
+        velocities[i3] *= -0.3;
+        velocities[i3 + 1] *= -0.3;
+        velocities[i3 + 2] *= -0.3;
+      }
+      
+      // 中心に近すぎる場合は押し返す
+      const minDist = 8;
+      if (dist < minDist) {
+        const pushForce = (minDist - dist) * 0.02;
+        velocities[i3] += (x / dist) * pushForce;
+        velocities[i3 + 1] += (y / dist) * pushForce;
+        velocities[i3 + 2] += (z / dist) * pushForce;
+      }
+      
+      positions[i3] = x;
+      positions[i3 + 1] = y;
+      positions[i3 + 2] = z;
+    }
+    
+    particles.geometry.attributes.position.needsUpdate = true;
+    particles.rotation.y += 0.0008 + (intensity * 0.002);
+    particles.rotation.x += 0.0002;
+    particleMaterial.size = 3 * (1 + intensity * 0.3);
+    particleMaterial.opacity = 0.7 + intensity * 0.3;
+  }
+  
+  // ========================================
+  // リサイズ対応
+  // ========================================
+  
+  function onWindowResize() {
+    const container = document.getElementById('canvas-container');
+    if (!container || !camera || !renderer) return;
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+  }
+  
+  // ========================================
+  // 初期化実行
+  // ========================================
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+  
+})();
+</script>
+
+</body>
+</html>
+
+
+
